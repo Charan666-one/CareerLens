@@ -460,6 +460,9 @@ The repository is structured well for a growing product:
 To continue development efficiently, start with the frontend integration layer and the missing API modules. The backend already has the essential domain flows in place, so the next value comes from connecting them to a real user experience and validating them with tests. A good next milestone is to make the dashboard and roadmap pages functional end-to-end using the existing auth, resume upload, recommendations, and roadmap endpoints.
 
 ---
+## THE DEPLOYED PROJECT LINK :
+
+https://career-lens-rho-dusky.vercel.app/
 
 ## Notes
 

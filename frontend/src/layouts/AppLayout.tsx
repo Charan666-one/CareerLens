@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from "react-router-dom"
 import StageTracker from "@/components/pipeline/StageTracker"
+import Wordmark from "@/components/Wordmark"
 import { useBootstrapAuth } from "@/hooks/useBootstrapAuth"
 import { useAuthStore } from "@/store/auth"
 import { logoutAndReset } from "@/store/session"
@@ -19,18 +20,8 @@ export default function AppLayout() {
     <div className="min-h-screen bg-stone text-text font-body">
       <div className="bg-ink text-ink-text">
         <nav className="max-w-[1180px] mx-auto px-8 h-[68px] flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5 font-display text-[1.28rem]">
-            {/* Emblem only: the full lockup's wordmark is unreadable at nav
-                height, and the serif wordmark beside it already says the name. */}
-            <img
-              src="/logo-mark.png"
-              alt=""
-              aria-hidden="true"
-              width={128}
-              height={128}
-              className="w-9 h-9 flex-none rounded-[2px]"
-            />
-            CareerLens
+          <Link to="/" aria-label="CareerLens home">
+            <Wordmark badge={30} type="text-[1.28rem]" />
           </Link>
           <div className="flex gap-7 text-[0.86rem]">
             {NAV_LINKS.map((link) => (

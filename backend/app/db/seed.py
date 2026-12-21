@@ -11,7 +11,8 @@ Run migrations first so the tables exist:
     alembic upgrade head
 
 Then seed:
-    python -m app.db.seed
+    python -m app.db.seed            # no-op if already populated
+    python -m app.db.seed --force    # re-run the upserts regardless
 """
 import json
 from pathlib import Path
@@ -163,9 +164,33 @@ def seed_jobs(db: Session, name_to_id: dict) -> None:
             print(f"  - {name}")
 
 
-def main():
+def already_seeded(db: Session) -> bool:
+    """
+    True when every table already holds at least what the JSON defines.
+
+    Seeding is idempotent, but it is not cheap: each row is its own
+    statement, so a full pass is roughly 200 round trips. That is paid on
+    every boot, and on a host that sleeps when idle a boot is something a
+    waiting user triggers. Three COUNTs are enough to skip it.
+
+    Deliberately `<`, not `!=`: extra rows mean someone added data beyond
+    the seed files, which is not a reason to re-run. Fewer rows mean the
+    knowledge base is incomplete, and an incomplete one is exactly the
+    failure this seeding exists to prevent - so that case re-seeds.
+    """
+    return (
+        db.query(Skill).count() >= len(load_json(SKILLS_FILE))
+        and db.query(SkillEdge).count() >= len(load_json(EDGES_FILE))
+        and db.query(Job).count() >= len(load_json(JOBS_FILE))
+    )
+
+
+def main(force: bool = False):
     db = SessionLocal()
     try:
+        if not force and already_seeded(db):
+            print("Knowledge base already populated - skipping seed.")
+            return
         name_to_id = seed_skills(db)
         seed_edges(db, name_to_id)
         seed_jobs(db, name_to_id)
@@ -174,4 +199,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # --force re-runs the upserts even when the counts look complete, for
+    # when the JSON changed but the row count did not.
+    import sys
+
+    main(force="--force" in sys.argv[1:])

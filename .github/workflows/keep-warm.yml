@@ -1,0 +1,62 @@
+# Keeps the Render backend from sleeping during waking hours.
+#
+# Render's free instances spin down after ~15 minutes with no traffic, and
+# waking one takes around 40 seconds. That is paid by whoever makes the
+# next request, so the first person to open the site each morning waits
+# ~40s for a login that normally takes under a second. Pinging the health
+# endpoint often enough keeps the instance up and removes that wait.
+#
+# Why only part of the day: a free instance is metered by the hour (750
+# instance-hours a month, against roughly 730 hours in a month). Keeping it
+# awake around the clock would spend the entire allowance on one service,
+# leaving nothing for a second one and no margin. The window below is about
+# 19 hours a day, roughly 570 hours a month, which keeps the site warm when
+# people actually use it and leaves headroom.
+#
+# This is a workaround, not a fix. Paying for an always-on instance removes
+# the cold start outright, and makes this workflow unnecessary.
+#
+# Two things to know about GitHub's scheduler: it is best-effort, so a run
+# can be late or skipped under load, and it disables scheduled workflows in
+# a repository with no activity for 60 days.
+
+name: Keep backend warm
+
+on:
+  schedule:
+    # Every 10 minutes from 00:00 to 18:59 UTC (05:30-00:29 IST). Render
+    # sleeps after ~15 minutes idle, so 10 leaves room for a missed run.
+    - cron: "*/10 0-18 * * *"
+  workflow_dispatch: {}
+
+# A late run plus the next one must not pile up.
+concurrency:
+  group: keep-warm
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the health endpoint
+        env:
+          # Override by setting a repository variable named BACKEND_URL.
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://career-lens-api-21u5.onrender.com' }}
+        run: |
+          # --max-time 90 because a ping that lands on a sleeping instance
+          # pays the full wake, which is the case this exists to avoid.
+          code=$(curl -sS -o /tmp/health.json -w '%{http_code}' \
+                   --max-time 90 "$BACKEND_URL/health" || echo 000)
+          echo "HTTP $code"
+          cat /tmp/health.json 2>/dev/null || true
+          echo
+          # A failed ping is not worth a red workflow: the instance may be
+          # restarting or deploying. Only an actual outage matters, and the
+          # health check itself is what reports that.
+          if [ "$code" != "200" ]; then
+            echo "::warning::Health check returned $code - backend may be down or deploying."
+          fi

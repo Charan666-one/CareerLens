@@ -12,8 +12,10 @@ zipfile.BadZipFile, ...) as an unhandled 500.
 """
 import io
 
-import fitz  # PyMuPDF
-from docx import Document
+# fitz (PyMuPDF) and python-docx are imported inside the two extractors
+# rather than here: together they cost ~0.26 s to load, they are only
+# needed for an actual upload, and this module is on app.main's import
+# chain, so at module scope that cost lands on every cold start.
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 
@@ -33,6 +35,8 @@ class CorruptFileError(ResumeParseError):
 
 
 def _extract_pdf_text(file_bytes: bytes) -> str:
+    import fitz  # PyMuPDF
+
     try:
         with fitz.open(stream=file_bytes, filetype="pdf") as doc:
             return "\n".join(page.get_text() for page in doc)
@@ -44,6 +48,8 @@ def _extract_pdf_text(file_bytes: bytes) -> str:
 
 
 def _extract_docx_text(file_bytes: bytes) -> str:
+    from docx import Document
+
     try:
         document = Document(io.BytesIO(file_bytes))
         return "\n".join(paragraph.text for paragraph in document.paragraphs)

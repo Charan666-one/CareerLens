@@ -6,8 +6,6 @@ Pure function, no DB dependency - the caller is responsible for assembling
 the corpus (see app/services/nlp/job_corpus.py) so this module can stay
 unit-testable with plain strings.
 """
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 
 
 def similarity_scores(query_text: str, corpus_texts: list[str]) -> list[float]:
@@ -22,6 +20,15 @@ def similarity_scores(query_text: str, corpus_texts: list[str]) -> list[float]:
     """
     if not corpus_texts:
         return []
+
+    # scikit-learn is imported here rather than at module scope because it
+    # costs ~0.8 s to load and the import chain reaches this module from
+    # app.main. On a host that sleeps when idle, that time is paid on the
+    # wake-up request - by a user who is waiting - even when they are only
+    # signing in. Deferring it moves the cost onto the first request that
+    # actually scores a resume, which is already doing real work.
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
 
     documents = [query_text or ""] + [text or "" for text in corpus_texts]
 

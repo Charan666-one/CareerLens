@@ -1,0 +1,11 @@
+{
+  "source": "esco:v1.2.1",
+  "licence": "CC BY 4.0 (European Commission reuse policy)",
+  "attribution": "\u00a9 European Union, 1995-2026",
+  "derived": "Reshaped from the published ESCO CSV distribution: selected columns, edges stored as integer index pairs. Content is unmodified.",
+  "counts": {
+    "occupations": 3039,
+    "competencies": 13939,
+    "edges": 126051
+  }
+}

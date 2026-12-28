@@ -1,0 +1,48 @@
+# Third-party data notices
+
+## ESCO — European Skills, Competences, Qualifications and Occupations
+
+CareerLens includes data derived from the ESCO classification, version
+1.2.1, published by the European Commission.
+
+    © European Union, 1995-2026
+
+ESCO is made available under the European Commission's reuse policy,
+implemented by the Commission Decision of 12 December 2011 on the reuse of
+Commission documents. Under that policy, content owned by the EU is
+licensed under the **Creative Commons Attribution 4.0 International
+(CC BY 4.0)** licence: reuse is permitted, including commercially, provided
+appropriate credit is given and changes are indicated.
+
+  - Licence: https://creativecommons.org/licenses/by/4.0/
+  - Reuse policy: https://commission.europa.eu/legal-notice_en
+  - Source: https://esco.ec.europa.eu/en/use-esco/download
+
+### Changes made to the ESCO data
+
+CC BY requires that modifications be stated, so they are stated here. The
+data in `backend/data/seed/esco/` is a **derived form** of the published
+CSV distribution, not the distribution itself:
+
+  - Only the occupation and skill pillars are included, and only the
+    columns CareerLens uses: concept URI, preferred label, alternative
+    labels, description, ISCO group, skill type and reuse level.
+  - Occupation-to-skill relations are reduced to the `essential` and
+    `optional` relation types.
+  - Relations are stored as pairs of integer indices into the entity
+    arrays rather than as concept URIs. This is a change of encoding for
+    size; it carries the same relations.
+  - Four rows duplicated in the published CSVs (4 occupations, 21 skills
+    share a `conceptUri` with another row) are deduplicated on import.
+
+No label, description or relation has been edited, reworded or invented.
+Everything CareerLens adds on top — the curated skill-to-competency map in
+`backend/data/seed/skill_competency_map.json`, and the candidate
+projections built at runtime — is CareerLens's own work and is recorded
+with its own provenance in the `graph_edges` table, kept separate from
+imported relations so the two are never confused.
+
+ESCO is reproduced here for use within CareerLens. The European Commission
+does not endorse CareerLens, and this notice is not a claim of affiliation.
+
+See `docs/DATA_SOURCES.md` for the engineering detail.

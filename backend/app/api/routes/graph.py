@@ -62,7 +62,10 @@ def search_roles(
             Occupation.preferred_label.ilike(pattern)
             | explore.alt_label_matches(Occupation.alt_labels, pattern)
         )
-    rows = query.order_by(func.length(Occupation.preferred_label)).limit(limit).all()
+    rows = query.order_by(
+        explore.label_rank(Occupation.preferred_label, q or "", f"%{q or ''}%"),
+        func.length(Occupation.preferred_label),
+    ).limit(limit).all()
     return [
         RoleSummaryResponse(
             id=o.id, title=o.preferred_label, isco_group=o.isco_group,
@@ -194,7 +197,7 @@ def expand_node(
             detail={"error": "invalid_node_kind", "invalid": [kind],
                     "allowed": list(explore.NODE_KINDS)},
         )
-    result = explore.expand(db, kind, id, limit)
+    result = explore.expand(db, kind, id, limit, as_user=user.id)
     if result is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

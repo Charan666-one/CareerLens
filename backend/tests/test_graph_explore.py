@@ -239,3 +239,105 @@ def test_search_endpoint_rejects_an_unknown_kind(client, graph, auth_headers):
                    headers=auth_headers)
     assert r.status_code == 422
     assert "planet" in r.json()["detail"]["invalid"]
+
+
+# --- regressions from the review on PR #11 -----------------------------
+
+
+def test_expanding_another_users_candidate_node_is_refused(
+    client, graph, db_session, test_user, fresh_user, auth_headers
+):
+    """One user must not be able to read another's graph position.
+
+    The node id is a UUID, but it is not a secret: it is returned by
+    /api/graph/candidate to its owner and appears in the map's own
+    requests. Without an ownership check, any authenticated caller who
+    obtains one can read that person's competencies — which are derived
+    from their resume. Every other candidate route scopes by user.id;
+    this one did not.
+    """
+    from app.db.models import AnalysisState, Skill
+    from app.services.graph.candidate import build_candidate_node
+
+    for name in sorted(skill_bridge.load_curated_map())[:6]:
+        db_session.add(Skill(name=name, aliases=[], category="t",
+                             market_demand=0.5, avg_learn_weeks=4))
+    db_session.commit()
+    skill_bridge.build_bridge(db_session)
+
+    rows = db_session.query(Skill).limit(4).all()
+    db_session.add(AnalysisState(
+        user_id=fresh_user.id,
+        profile={"extracted_skills": [
+            {"skill_id": str(r.id), "name": r.name} for r in rows]}))
+    db_session.commit()
+    victim = build_candidate_node(db_session, fresh_user.id)
+    db_session.commit()
+
+    # auth_headers belongs to test_user, not fresh_user
+    r = client.get(
+        f"/api/graph/expand?kind=candidate&id={victim.node_id}",
+        headers=auth_headers,
+    )
+    assert r.status_code in (403, 404), (
+        f"read another user's candidate node (HTTP {r.status_code})"
+    )
+
+
+def test_expanding_your_own_candidate_node_still_works(
+    client, graph, db_session, test_user, auth_headers
+):
+    """The ownership check must not lock the owner out of their own map."""
+    from app.db.models import AnalysisState, Skill
+    from app.services.graph.candidate import build_candidate_node
+
+    for name in sorted(skill_bridge.load_curated_map())[:6]:
+        db_session.add(Skill(name=name, aliases=[], category="t",
+                             market_demand=0.5, avg_learn_weeks=4))
+    db_session.commit()
+    skill_bridge.build_bridge(db_session)
+
+    rows = db_session.query(Skill).limit(4).all()
+    db_session.add(AnalysisState(
+        user_id=test_user.id,
+        profile={"extracted_skills": [
+            {"skill_id": str(r.id), "name": r.name} for r in rows]}))
+    db_session.commit()
+    mine = build_candidate_node(db_session, test_user.id)
+    db_session.commit()
+
+    r = client.get(f"/api/graph/expand?kind=candidate&id={mine.node_id}",
+                   headers=auth_headers)
+    assert r.status_code == 200
+    assert r.json()["node"]["kind"] == "candidate"
+
+
+def test_a_title_match_outranks_an_alias_match(graph, db_session):
+    """Correct results, in a defensible order.
+
+    Once alias matching works, a query legitimately matches several rows
+    through different fields. `data scien` matches `data scientist` by
+    title and `cosmologist` by its alias `cosmology data scientist`;
+    ordering by label length alone surfaced the cosmologist first, which
+    reads as a broken search even though both rows are right.
+    """
+    from app.db.models import Occupation
+
+    occ = db_session.query(Occupation).first()
+    term = occ.preferred_label[: max(6, len(occ.preferred_label) // 2)]
+
+    # give another occupation an alias containing the same term, with a
+    # shorter preferred label, so length-ordering alone would win
+    other = (db_session.query(Occupation)
+             .filter(Occupation.id != occ.id).first())
+    if other is None:
+        pytest.skip("fixture has only one occupation")
+    other.preferred_label = "zz"
+    other.alt_labels = [f"specialist {term} consultant"]
+    db_session.commit()
+
+    found = explore.search_nodes(db_session, term, ("occupation",), limit=10)
+    assert found, "search found nothing"
+    assert found[0].id == occ.id, (
+        f"alias match {found[0].label!r} outranked the title match {occ.preferred_label!r}"
+    )

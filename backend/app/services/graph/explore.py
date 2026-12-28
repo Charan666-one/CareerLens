@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from sqlalchemy import func, or_
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
 from app.db.models import CandidateNode, Competency, GraphEdge, Occupation, Skill
@@ -104,6 +104,23 @@ def alt_label_matches(column, pattern: str):
     return func.array_to_string(column, "\n").ilike(pattern)
 
 
+def label_rank(preferred, q: str, pattern: str):
+    """Order an exact title first, then a title match, then an alias match.
+
+    Needed once alias matching actually works. `data scien` legitimately
+    matches `data scientist` by title and `cosmologist` by its alias
+    `cosmology data scientist`; ordering by label length alone put the
+    cosmologist first, which reads as a broken search even though both
+    rows are correct.
+    """
+    return case(
+        (func.lower(preferred) == func.lower(q), 0),
+        (preferred.ilike(f"{q}%"), 1),
+        (preferred.ilike(pattern), 2),
+        else_=3,
+    )
+
+
 def _occupation_view(o: Occupation, degree: int | None = None) -> NodeView:
     return NodeView("occupation", o.id, o.preferred_label,
                     f"ISCO {o.isco_group}" if o.isco_group else None, degree)
@@ -134,7 +151,8 @@ def search_nodes(
             db.query(Occupation)
             .filter(or_(Occupation.preferred_label.ilike(pattern),
                         alt_label_matches(Occupation.alt_labels, pattern)))
-            .order_by(func.length(Occupation.preferred_label))
+            .order_by(label_rank(Occupation.preferred_label, q, pattern),
+                      func.length(Occupation.preferred_label))
             .limit(limit).all()
         )
         out += [_occupation_view(o) for o in rows]
@@ -144,7 +162,8 @@ def search_nodes(
             db.query(Competency)
             .filter(or_(Competency.preferred_label.ilike(pattern),
                         alt_label_matches(Competency.alt_labels, pattern)))
-            .order_by(func.length(Competency.preferred_label))
+            .order_by(label_rank(Competency.preferred_label, q, pattern),
+                      func.length(Competency.preferred_label))
             .limit(limit).all()
         )
         degree = occupation_degree(db)
@@ -155,10 +174,22 @@ def search_nodes(
                 .order_by(func.length(Skill.name)).limit(limit).all())
         out += [_skill_view(s) for s in rows]
 
-    # Shortest labels first across the whole mixed result: a query for
-    # "data" should surface `data scientist` before
-    # `data warehouse architect`, whichever kind each happens to be.
-    out.sort(key=lambda n: len(n.label))
+    # Re-rank across the mixed result, preserving the same precedence the
+    # per-kind queries used. Sorting the merged list by length alone would
+    # undo it and hand an alias match back to the top.
+    lowered = q.lower()
+
+    def rank(n: NodeView) -> tuple[int, int]:
+        label = n.label.lower()
+        if label == lowered:
+            return (0, len(n.label))
+        if label.startswith(lowered):
+            return (1, len(n.label))
+        if lowered in label:
+            return (2, len(n.label))
+        return (3, len(n.label))
+
+    out.sort(key=rank)
     return out[:limit]
 
 
@@ -178,7 +209,9 @@ def _edges_touching(db: Session, kind: str, node_id: UUID):
     )
 
 
-def _load_node(db: Session, kind: str, node_id: UUID) -> NodeView | None:
+def _load_node(
+    db: Session, kind: str, node_id: UUID, as_user: UUID | None = None
+) -> NodeView | None:
     if kind == "occupation":
         o = db.get(Occupation, node_id)
         return _occupation_view(o) if o else None
@@ -189,7 +222,17 @@ def _load_node(db: Session, kind: str, node_id: UUID) -> NodeView | None:
         s = db.get(Skill, node_id)
         return _skill_view(s) if s else None
     if kind == "candidate":
-        n = db.get(CandidateNode, node_id)
+        # Scoped to the caller. A candidate node holds competencies
+        # derived from someone's resume, and its id is not a secret — it
+        # is returned to its owner by /api/graph/candidate and appears in
+        # the map's own request URLs. Without this filter any
+        # authenticated caller holding one could read that person's
+        # position. Every other candidate route scopes by user_id; this
+        # one is no different.
+        q = db.query(CandidateNode).filter(CandidateNode.id == node_id)
+        if as_user is not None:
+            q = q.filter(CandidateNode.user_id == as_user)
+        n = q.first()
         if n is None:
             return None
         return NodeView("candidate", n.id, n.primary_domain or "You",
@@ -271,7 +314,13 @@ def candidate_second_hop(
     return out, total
 
 
-def expand(db: Session, kind: str, node_id: UUID, limit: int = 12) -> Expansion | None:
+def expand(
+    db: Session,
+    kind: str,
+    node_id: UUID,
+    limit: int = 12,
+    as_user: UUID | None = None,
+) -> Expansion | None:
     """One node's neighbourhood, most distinctive first.
 
     Ordering is the whole point. `data scientist` has 97 neighbours; the
@@ -280,7 +329,7 @@ def expand(db: Session, kind: str, node_id: UUID, limit: int = 12) -> Expansion 
     and *perform project management*. Taking an arbitrary twelve would
     describe the role as a generic professional job.
     """
-    node = _load_node(db, kind, node_id)
+    node = _load_node(db, kind, node_id, as_user=as_user)
     if node is None:
         return None
 

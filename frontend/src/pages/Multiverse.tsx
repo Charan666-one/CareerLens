@@ -7,6 +7,7 @@ import Card from "@/components/ui/Card"
 import {
   expandNode,
   fetchCandidateGraph,
+  refreshCandidateGraph,
   searchGraph,
   type GraphExpansion,
   type GraphNode,
@@ -38,6 +39,7 @@ export default function Multiverse() {
   const [results, setResults] = useState<GraphNode[]>([])
   const [hiddenKinds, setHiddenKinds] = useState<Set<string>>(new Set())
   const [seeded, setSeeded] = useState(false)
+  const [stale, setStale] = useState(false)
 
   const expand = useCallback(
     async (node: GraphNode, focus = false) => {
@@ -66,10 +68,20 @@ export default function Multiverse() {
       if (seeded) return
       setSeeded(true)
       fetchCandidateGraph()
-        .then((candidate) =>
-          expand({ kind: "candidate", id: candidate.node_id, label: "You",
-                   detail: candidate.primary_domain, degree: null }, true)
-        )
+        .then((candidate) => {
+          // Phase 2 added this flag so a position built from an older
+          // resume is never presented as current. The roles page honours
+          // it; drawing a whole map from stale edges without saying so
+          // would be the same omission, only harder to notice.
+          if (candidate.stale) {
+            setStale(true)
+          }
+          return expand(
+            { kind: "candidate", id: candidate.node_id, label: "You",
+              detail: candidate.primary_domain, degree: null },
+            true
+          )
+        })
         .catch((err) => {
           setNote(
             errorMessage(
@@ -172,6 +184,36 @@ export default function Multiverse() {
               </li>
             ))}
           </ul>
+        </Card>
+      )}
+
+      {stale && (
+        <Card className="p-4" accent="warn">
+          <p className="text-[0.9rem] mb-2">
+            Your profile has changed since this map was built, so the connections
+            below reflect your previous resume.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              refreshCandidateGraph()
+                .then((c) => {
+                  setStale(false)
+                  handleRef.current?.reset()
+                  return expand(
+                    { kind: "candidate", id: c.node_id, label: "You",
+                      detail: c.primary_domain, degree: null },
+                    true
+                  )
+                })
+                .catch((err) =>
+                  setNote(errorMessage(err, "Could not rebuild your position."))
+                )
+            }}
+            className="font-mono text-xs text-brass-strong hover:underline"
+          >
+            Rebuild and redraw
+          </button>
         </Card>
       )}
 

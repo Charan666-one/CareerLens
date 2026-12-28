@@ -7,6 +7,7 @@ import Login from "@/pages/Login"
 import NotFound from "@/pages/NotFound"
 import Register from "@/pages/Register"
 import Roadmap from "@/pages/Roadmap"
+import Multiverse from "@/pages/Multiverse"
 import Roles from "@/pages/Roles"
 import GuestOnlyRoute from "@/routes/GuestOnlyRoute"
 import ProtectedRoute from "@/routes/ProtectedRoute"
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/roadmap" element={<Roadmap />} />
           <Route path="/roles" element={<Roles />} />
+          <Route path="/multiverse" element={<Multiverse />} />
         </Route>
       </Route>
 

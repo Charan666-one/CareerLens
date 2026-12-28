@@ -77,3 +77,73 @@ export async function refreshCandidateGraph(): Promise<CandidateGraph> {
   const { data } = await api.post<CandidateGraph>("/api/graph/candidate")
   return data
 }
+
+// --- Multiverse (Phase 3) ---------------------------------------------
+
+export interface GraphNode {
+  kind: "occupation" | "competency" | "skill" | "candidate"
+  id: string
+  label: string
+  /** Kind-specific: ISCO group, concept kind, skill category. */
+  detail: string | null
+  /** Total neighbours, so a node can be marked expandable before expanding. */
+  degree: number | null
+}
+
+export interface GraphNeighbour {
+  node: GraphNode
+  rel_type: string
+  /** imported | curated | llm_inferred | alumni_reported | user_declared */
+  provenance: string
+  /** verified | unverified — drawn differently, never merged. */
+  verification_status: string
+  confidence: number
+  outgoing: boolean
+  /** IDF over occupations; higher means the competency is more distinctive. */
+  specificity: number | null
+  specificity_note: string | null
+}
+
+export interface GraphSecondHop {
+  /** The competency this role attaches through — the edge drawn is that one. */
+  via_id: string
+  node: GraphNode
+  rel_type: string
+  provenance: string
+  verification_status: string
+  /** How many of your competencies this role wants. A count, not a score. */
+  shared: number
+}
+
+export interface GraphExpansion {
+  node: GraphNode
+  neighbours: GraphNeighbour[]
+  /** Real neighbour count, which may exceed what was returned. */
+  total: number
+  truncated: boolean
+  /** Only on the candidate seed: roles one hop beyond your competencies. */
+  second_hop: GraphSecondHop[]
+  second_hop_total: number
+}
+
+export async function searchGraph(
+  q: string,
+  kinds = "occupation,competency,skill",
+  limit = 20
+): Promise<GraphNode[]> {
+  const { data } = await api.get<GraphNode[]>("/api/graph/search", {
+    params: { q, kinds, limit },
+  })
+  return data
+}
+
+export async function expandNode(
+  kind: string,
+  id: string,
+  limit = 12
+): Promise<GraphExpansion> {
+  const { data } = await api.get<GraphExpansion>("/api/graph/expand", {
+    params: { kind, id, limit },
+  })
+  return data
+}

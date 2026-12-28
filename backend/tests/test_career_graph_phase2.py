@@ -24,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+from sqlalchemy import func
 
 from app.db.models import (
     AnalysisState,
@@ -594,4 +595,33 @@ def test_rebuilding_clears_the_stale_flag(
     client.post("/api/graph/candidate", headers=auth_headers)
     assert client.get("/api/graph/candidate", headers=auth_headers).json()["stale"] is False, (
         "rebuild did not refresh built_at, so the warning never clears"
+    )
+
+
+def test_role_search_finds_a_role_by_its_alternative_title(
+    client, graph, auth_headers
+):
+    """ESCO's preferred title is often not what a person would type.
+
+    `data scientist` carries the alternative label `data expert`, and a
+    search for it returned nothing: the predicate rendered as
+    `pattern LIKE ANY(alt_labels)`, using the stored labels as patterns.
+    Nothing errored — the taxonomy was simply unreachable by most of the
+    words people actually use for it.
+    """
+    from app.db.models import Occupation
+
+    occ = (
+        graph.query(Occupation)
+        .filter(func.cardinality(Occupation.alt_labels) > 0)
+        .first()
+    )
+    if occ is None:
+        pytest.skip("fixture has no alternative labels")
+    alt = occ.alt_labels[0]
+
+    r = client.get(f"/api/roles?q={alt}", headers=auth_headers)
+    assert r.status_code == 200
+    assert any(row["id"] == str(occ.id) for row in r.json()), (
+        f"searching for the alternative title {alt!r} did not find {occ.preferred_label!r}"
     )

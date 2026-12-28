@@ -10,9 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
-from sqlalchemy.dialects.postgresql import array_agg  # noqa: F401  (kept for clarity)
 from sqlalchemy.orm import Session
-from sqlalchemy.sql.operators import ilike_op as ILIKE
 
 from app.core.deps import get_current_user
 from app.db.database import get_db
@@ -22,10 +20,13 @@ from app.schemas.graph import (
     CompetencyOut,
     PathEdgeOut,
     PathOut,
+    GraphExpandResponse,
+    GraphNodeOut,
     PathResponse,
     RoleDetailResponse,
     RoleSummaryResponse,
 )
+from app.services.graph import explore
 from app.services.graph.candidate import (
     build_candidate_node,
     candidate_competencies,
@@ -59,7 +60,7 @@ def search_roles(
         pattern = f"%{q}%"
         query = query.filter(
             Occupation.preferred_label.ilike(pattern)
-            | Occupation.alt_labels.any(pattern, operator=ILIKE)
+            | explore.alt_label_matches(Occupation.alt_labels, pattern)
         )
     rows = query.order_by(func.length(Occupation.preferred_label)).limit(limit).all()
     return [
@@ -149,6 +150,60 @@ def _candidate_response(
         ],
         unmapped_skills=unmapped,
         stale=profile_is_newer_than_node(db, user.id),
+    )
+
+
+@router.get("/graph/search", response_model=list[GraphNodeOut])
+def search_graph(
+    q: str = Query(..., min_length=2, max_length=80),
+    kinds: str = Query("occupation,competency,skill",
+                       description="Comma-separated node kinds to search"),
+    limit: int = Query(20, ge=1, le=50),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Find nodes to open on the map."""
+    wanted = tuple(k.strip() for k in kinds.split(",") if k.strip())
+    bad = [k for k in wanted if k not in explore.NODE_KINDS]
+    if bad:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"error": "invalid_node_kind", "invalid": bad,
+                    "allowed": list(explore.NODE_KINDS)},
+        )
+    return explore.search_nodes(db, q, wanted or explore.NODE_KINDS, limit)
+
+
+@router.get("/graph/expand", response_model=GraphExpandResponse)
+def expand_node(
+    kind: str = Query(..., description="occupation | competency | skill | candidate"),
+    id: UUID = Query(..., description="The node's id"),
+    limit: int = Query(12, ge=1, le=50),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """One node's neighbourhood, most distinctive neighbours first.
+
+    Never returns the whole graph, and never hides that it truncated:
+    `total` is the real neighbour count so the view can say how much it
+    is not showing.
+    """
+    if kind not in explore.NODE_KINDS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"error": "invalid_node_kind", "invalid": [kind],
+                    "allowed": list(explore.NODE_KINDS)},
+        )
+    result = explore.expand(db, kind, id, limit)
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error": "not_found", "message": f"No {kind} with id {id}."},
+        )
+    return GraphExpandResponse(
+        node=result.node, neighbours=result.neighbours,
+        total=result.total, truncated=result.truncated,
+        second_hop=result.second_hop, second_hop_total=result.second_hop_total,
     )
 
 

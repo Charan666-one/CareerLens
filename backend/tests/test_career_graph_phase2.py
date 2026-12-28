@@ -20,6 +20,7 @@ Several of these lock in defects found during Phase 2:
                        research funding"); a resume evidences knowledge.
                        One coverage number reads as "1.6% ready".
 """
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -497,3 +498,100 @@ def test_path_endpoint_returns_empty_for_a_disconnected_pair(
 
     assert r.status_code == 200
     assert r.json()["paths"] == []
+
+
+# --- regressions from the Phase 2 review (PR #9) ------------------------
+
+
+def test_get_candidate_reports_unmapped_skills_not_an_empty_list(
+    client, graph, test_user, auth_headers
+):
+    """GET must report unmapped skills, as POST does.
+
+    The names are not stored on the node — only a count — so a GET that
+    does not recompute them silently returns []. The UI then hides its
+    unmapped-skills notice on every page load after the first, which is
+    exactly when a user would look for it.
+    """
+    rows = _profile(graph, ["docker", "verilog"])
+    graph.add(
+        AnalysisState(
+            user_id=test_user.id,
+            profile={
+                "extracted_skills": [
+                    {"skill_id": str(r.id), "name": r.name} for r in rows
+                ]
+            },
+        )
+    )
+    graph.commit()
+
+    posted = client.post("/api/graph/candidate", headers=auth_headers)
+    assert posted.status_code == 200
+    assert posted.json()["unmapped_skills"] == ["verilog"]
+
+    fetched = client.get("/api/graph/candidate", headers=auth_headers)
+    assert fetched.status_code == 200
+    assert fetched.json()["unmapped_skills"] == ["verilog"], (
+        "GET dropped the unmapped skills that POST reported"
+    )
+
+
+def test_candidate_node_reports_itself_stale_after_the_profile_moves_on(
+    client, graph, test_user, auth_headers
+):
+    """A rebuilt profile leaves the node stale; the API has to say so.
+
+    Uploading a new resume rewrites the profile but does not touch the
+    candidate node, so role highlights keep answering from the previous
+    resume. Both timestamps exist, so this is detectable rather than
+    something the user has to know to re-run.
+    """
+    rows = _profile(graph, ["docker"])
+    state = AnalysisState(
+        user_id=test_user.id,
+        profile={"extracted_skills": [{"skill_id": str(r.id), "name": r.name} for r in rows]},
+        profile_updated_at=datetime(2024, 1, 1, tzinfo=timezone.utc),
+    )
+    graph.add(state)
+    graph.commit()
+
+    assert client.post("/api/graph/candidate", headers=auth_headers).status_code == 200
+    assert client.get("/api/graph/candidate", headers=auth_headers).json()["stale"] is False
+
+    # a new resume arrives
+    state.profile_updated_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+    graph.commit()
+
+    assert client.get("/api/graph/candidate", headers=auth_headers).json()["stale"] is True
+
+
+def test_rebuilding_clears_the_stale_flag(
+    client, graph, test_user, auth_headers
+):
+    """A rebuild must actually clear staleness.
+
+    `built_at` carries a server_default, which fires only on INSERT, so a
+    node reused across rebuilds would keep its original timestamp. The
+    stale flag would then latch on permanently and the rebuild button
+    would appear to do nothing.
+    """
+    rows = _profile(graph, ["docker"])
+    state = AnalysisState(
+        user_id=test_user.id,
+        profile={"extracted_skills": [{"skill_id": str(r.id), "name": r.name} for r in rows]},
+        profile_updated_at=datetime(2024, 1, 1, tzinfo=timezone.utc),
+    )
+    graph.add(state)
+    graph.commit()
+    client.post("/api/graph/candidate", headers=auth_headers)
+
+    # a new resume lands, dated now — as a real profile-stage run would be
+    state.profile_updated_at = datetime.now(timezone.utc)
+    graph.commit()
+    assert client.get("/api/graph/candidate", headers=auth_headers).json()["stale"] is True
+
+    client.post("/api/graph/candidate", headers=auth_headers)
+    assert client.get("/api/graph/candidate", headers=auth_headers).json()["stale"] is False, (
+        "rebuild did not refresh built_at, so the warning never clears"
+    )

@@ -26,6 +26,7 @@ with no skills at all.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -72,6 +73,65 @@ def _extracted_skill_ids(profile: dict | None) -> list[UUID]:
     return out
 
 
+def _resolve_against_bridge(
+    db: Session, skill_ids: list[UUID]
+) -> tuple[dict[UUID, UUID], list[str]]:
+    """Split the profile's skills into bridged and unmapped.
+
+    Read-only, and shared by the write path and the read path. The node
+    stores only a *count* of unmapped skills, so the read path has to
+    recompute the names rather than read them back. Recomputing is also
+    the correct choice: the profile is the source of truth, and names
+    persisted at build time would go stale the moment a resume changed.
+    """
+    if not skill_ids:
+        return {}, []
+
+    bridged: dict[UUID, UUID] = {}
+    for edge in (
+        db.query(GraphEdge)
+        .filter(
+            GraphEdge.rel_type == REL_MAPS_TO,
+            GraphEdge.src_kind == "skill",
+            GraphEdge.src_id.in_(skill_ids),
+        )
+        .all()
+    ):
+        bridged[edge.src_id] = edge.dst_id
+
+    names = dict(db.query(Skill.id, Skill.name).filter(Skill.id.in_(skill_ids)).all())
+    unmapped = sorted(
+        names.get(sid, str(sid)) for sid in skill_ids if sid not in bridged
+    )
+    return bridged, unmapped
+
+
+def unmapped_skill_names(db: Session, user_id: UUID) -> list[str]:
+    """The caller's extracted skills that reach no competency.
+
+    Recomputed from the current profile, so a read reports the same list
+    a rebuild would. Returns [] when there is no profile yet.
+    """
+    state = db.query(AnalysisState).filter(AnalysisState.user_id == user_id).first()
+    return _resolve_against_bridge(db, _extracted_skill_ids(state.profile if state else None))[1]
+
+
+def profile_is_newer_than_node(db: Session, user_id: UUID) -> bool:
+    """Whether the profile has moved on since the node was last built.
+
+    Uploading a new resume rewrites the profile but leaves the candidate
+    node alone, so every role highlight keeps answering from the previous
+    resume. Both timestamps are already stored, so this is detectable
+    rather than something a user has to think to re-run.
+    """
+    node = db.query(CandidateNode).filter(CandidateNode.user_id == user_id).first()
+    if node is None or node.built_at is None:
+        return False
+    state = db.query(AnalysisState).filter(AnalysisState.user_id == user_id).first()
+    updated = state.profile_updated_at if state else None
+    return bool(updated and updated > node.built_at)
+
+
 def build_candidate_node(db: Session, user_id: UUID) -> CandidateMapping:
     """Create or refresh the candidate's node and its competency edges.
 
@@ -94,25 +154,7 @@ def build_candidate_node(db: Session, user_id: UUID) -> CandidateMapping:
         db.flush()
     mapping.node_id = node.id
 
-    # skill -> competency, from the bridge
-    bridged: dict[UUID, UUID] = {}
-    if skill_ids:
-        for edge in (
-            db.query(GraphEdge)
-            .filter(
-                GraphEdge.rel_type == REL_MAPS_TO,
-                GraphEdge.src_kind == "skill",
-                GraphEdge.src_id.in_(skill_ids),
-            )
-            .all()
-        ):
-            bridged[edge.src_id] = edge.dst_id
-
-    names = dict(db.query(Skill.id, Skill.name).filter(Skill.id.in_(skill_ids)).all()) \
-        if skill_ids else {}
-    mapping.unmapped_skills = sorted(
-        names.get(sid, str(sid)) for sid in skill_ids if sid not in bridged
-    )
+    bridged, mapping.unmapped_skills = _resolve_against_bridge(db, skill_ids)
 
     db.query(GraphEdge).filter(
         GraphEdge.rel_type == REL_HAS_COMPETENCY,
@@ -149,6 +191,11 @@ def build_candidate_node(db: Session, user_id: UUID) -> CandidateMapping:
     node.experience_level = (profile or {}).get("experience_level")
     node.mapped_skill_count = len(bridged)
     node.unmapped_skill_count = len(mapping.unmapped_skills)
+    # built_at carries a server_default, which fires only on INSERT. Without
+    # this the column would record the *first* build for ever, so once a
+    # profile overtook it the node would report itself stale permanently and
+    # rebuilding would not clear the warning.
+    node.built_at = datetime.now(timezone.utc)
     db.commit()
     return mapping
 

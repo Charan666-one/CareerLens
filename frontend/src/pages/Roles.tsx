@@ -31,6 +31,7 @@ export default function Roles() {
   const [roleError, setRoleError] = useState<string | null>(null)
   const [candidate, setCandidate] = useState<CandidateGraph | null>(null)
   const [candidateNote, setCandidateNote] = useState<string | null>(null)
+  const [rebuilding, setRebuilding] = useState(false)
 
   // The panel highlights which of *your* competencies reach a role, so the
   // candidate's graph position has to exist before a role is opened. A 409
@@ -79,6 +80,7 @@ export default function Roles() {
   }, [])
 
   const buildPosition = useCallback(() => {
+    setRebuilding(true)
     refreshCandidateGraph()
       .then((data) => {
         setCandidate(data)
@@ -88,6 +90,7 @@ export default function Roles() {
       .catch((err) =>
         setCandidateNote(errorMessage(err, "Could not build your graph position."))
       )
+      .finally(() => setRebuilding(false))
   }, [role, openRole])
 
   return (
@@ -146,15 +149,32 @@ export default function Roles() {
         )}
       </section>
 
-      {candidateNote && (
+      {/*
+        The rebuild control is always available, not only after a failed
+        fetch. Uploading a new resume rewrites the profile but leaves this
+        node untouched, so the highlights below would keep answering from
+        the previous resume with no way to correct them from this page.
+        When the API can tell that has happened, say so rather than leaving
+        it to the user to suspect it.
+      */}
+      {(candidateNote || candidate?.stale) && (
         <Card className="p-4" accent="warn">
-          <p className="text-[0.9rem] mb-2">{candidateNote}</p>
+          <p className="text-[0.9rem] mb-2">
+            {candidateNote ??
+              "Your profile has changed since these matches were built, so they " +
+                "reflect your previous resume."}
+          </p>
           <button
             type="button"
             onClick={buildPosition}
-            className="font-mono text-xs text-brass-strong hover:underline"
+            disabled={rebuilding}
+            className="font-mono text-xs text-brass-strong hover:underline disabled:opacity-50"
           >
-            Build my graph position
+            {rebuilding
+              ? "Rebuilding…"
+              : candidateNote
+                ? "Build my graph position"
+                : "Rebuild from my current profile"}
           </button>
         </Card>
       )}

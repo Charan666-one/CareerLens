@@ -60,6 +60,9 @@ class CandidateGraphResponse(BaseModel):
     # hidden: a profile whose skills are all unmapped is indistinguishable
     # from an empty one unless this is reported.
     unmapped_skills: list[str] = []
+    #: The profile has changed since this node was built, so the
+    #: competencies below answer from an older resume.
+    stale: bool = False
 
 
 class PathEdgeOut(BaseModel):

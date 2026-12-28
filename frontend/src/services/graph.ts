@@ -50,6 +50,11 @@ export interface CandidateGraph {
   competencies: Competency[]
   /** Extracted skills with no bridge to the taxonomy — surfaced, not hidden. */
   unmapped_skills: string[]
+  /**
+   * The profile has changed since this position was built, so every role
+   * highlight is answering from an older resume.
+   */
+  stale: boolean
 }
 
 export async function searchRoles(q: string, limit = 20): Promise<RoleSummary[]> {

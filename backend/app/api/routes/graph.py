@@ -26,7 +26,12 @@ from app.schemas.graph import (
     RoleDetailResponse,
     RoleSummaryResponse,
 )
-from app.services.graph.candidate import build_candidate_node, candidate_competencies
+from app.services.graph.candidate import (
+    build_candidate_node,
+    candidate_competencies,
+    profile_is_newer_than_node,
+    unmapped_skill_names,
+)
 from app.services.graph.repository import NetworkXGraphRepository
 from app.services.graph.role_intelligence import build_role_intelligence
 
@@ -121,7 +126,7 @@ def read_candidate_node(
                 ),
             },
         )
-    return _candidate_response(db, user, [])
+    return _candidate_response(db, user, unmapped_skill_names(db, user.id))
 
 
 def _candidate_response(
@@ -143,6 +148,7 @@ def _candidate_response(
             for c in candidate_competencies(db, user.id)
         ],
         unmapped_skills=unmapped,
+        stale=profile_is_newer_than_node(db, user.id),
     )
 
 

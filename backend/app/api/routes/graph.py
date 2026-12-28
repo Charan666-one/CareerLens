@@ -19,6 +19,7 @@ from app.schemas.graph import (
     CandidateGraphResponse,
     CompetencyOut,
     PathEdgeOut,
+    PathNodeOut,
     PathOut,
     GraphExpandResponse,
     GraphNodeOut,
@@ -33,7 +34,7 @@ from app.services.graph.candidate import (
     profile_is_newer_than_node,
     unmapped_skill_names,
 )
-from app.services.graph.repository import NetworkXGraphRepository
+from app.services.graph import pathfinding
 from app.services.graph.role_intelligence import build_role_intelligence
 
 router = APIRouter()
@@ -236,16 +237,28 @@ def read_paths(
                 },
             )
 
-    repo = NetworkXGraphRepository.from_db(db)
-    paths = repo.shortest_paths(
-        (src_kind, src_id), (dst_kind, dst_id), max_length=max_length, limit=limit
+    # Bounded, SQL-backed search. The previous implementation built the
+    # whole graph per request — 4.1s and 430MB peak against the full
+    # taxonomy, on a 512MB instance, so two concurrent callers were an
+    # out-of-memory kill.
+    search = pathfinding.find_paths(
+        db, (src_kind, src_id), (dst_kind, dst_id),
+        max_length=max_length, limit=limit,
     )
+    paths = search.paths
 
-    labels = _labels(db)
+    labels = pathfinding.labels_for(
+        db, {ref for p in paths for ref in p.nodes}
+    )
     return PathResponse(
+        exhaustive=search.exhaustive,
         paths=[
             PathOut(
                 length=p.length,
+                nodes=[
+                    PathNodeOut(kind=k, id=i, label=labels.get((k, i)))
+                    for k, i in p.nodes
+                ],
                 edges=[
                     PathEdgeOut(
                         src_kind=e.src[0],
@@ -265,17 +278,3 @@ def read_paths(
             for p in paths
         ]
     )
-
-
-def _labels(db: Session) -> dict[tuple[str, UUID], str]:
-    """Human-readable labels for path endpoints.
-
-    A path of bare UUIDs is useless to a reader, and the whole purpose of
-    returning a path is that a person can check it.
-    """
-    out: dict[tuple[str, UUID], str] = {}
-    for occ_id, title in db.query(Occupation.id, Occupation.preferred_label):
-        out[("occupation", occ_id)] = title
-    for comp_id, label in db.query(Competency.id, Competency.preferred_label):
-        out[("competency", comp_id)] = label
-    return out

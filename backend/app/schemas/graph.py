@@ -80,12 +80,34 @@ class PathEdgeOut(BaseModel):
     verification_status: str
 
 
+class PathNodeOut(BaseModel):
+    """One stop on the route, in the order the route visits it."""
+
+    kind: str
+    id: UUID
+    label: str | None = None
+
+
 class PathOut(BaseModel):
     length: int
+    #: The route in visiting order, from the requested source to the
+    #: requested destination. Needed because `edges` carry their *stored*
+    #: direction, not the direction of travel: a hop can legitimately
+    #: read `cloud engineer --REQUIRES_SKILL--> data engineering` while
+    #: the walk goes the other way. Chaining edges by src/dst therefore
+    #: reconstructs the wrong sequence, and a caller has no way to tell.
+    #: Both are reported so the order is unambiguous and each hop still
+    #: states the relationship the way the data holds it.
+    nodes: list[PathNodeOut] = []
     edges: list[PathEdgeOut] = []
 
 
 class PathResponse(BaseModel):
+    #: False when a search bound stopped the walk widening. An empty
+    #: `paths` with `exhaustive=False` means "none found within the
+    #: budget", which is not the same claim as "no route exists".
+    exhaustive: bool = True
+
     paths: list[PathOut] = []
 
 

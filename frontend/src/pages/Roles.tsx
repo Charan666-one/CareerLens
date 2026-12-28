@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import RoleDetailPanel from "@/components/graph/RoleDetailPanel"
 import Card from "@/components/ui/Card"
 import EmptyState from "@/components/ui/EmptyState"
@@ -24,6 +25,7 @@ function errorMessage(err: unknown, fallback: string): string {
 }
 
 export default function Roles() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<RoleSummary[]>([])
   const [searching, setSearching] = useState(false)
@@ -78,6 +80,20 @@ export default function Roles() {
       })
       .catch((err) => setRoleError(errorMessage(err, "Could not load that role.")))
   }, [])
+
+  // The Multiverse links here as /roles?open=<id>. Without this the
+  // button opened an empty page, which is worse than not offering it:
+  // the control advertised an action it did not perform.
+  useEffect(() => {
+    const wanted = searchParams.get("open")
+    if (!wanted) return
+    openRole(wanted)
+    // Clear it so a later reload or back-navigation does not keep
+    // re-opening the same role over whatever the user moved on to.
+    const next = new URLSearchParams(searchParams)
+    next.delete("open")
+    setSearchParams(next, { replace: true })
+  }, [searchParams, openRole, setSearchParams])
 
   const buildPosition = useCallback(() => {
     setRebuilding(true)

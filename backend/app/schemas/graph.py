@@ -98,3 +98,63 @@ class RoleSummaryResponse(BaseModel):
     title: str
     isco_group: str | None = None
     description: str | None = None
+
+
+class GraphNodeOut(BaseModel):
+    """A node as the Multiverse view draws it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    kind: str
+    id: UUID
+    label: str
+    detail: str | None = None
+    #: Total neighbours, so the UI can mark a node expandable without
+    #: having expanded it.
+    degree: int | None = None
+
+
+class GraphNeighbourOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    node: GraphNodeOut
+    rel_type: str
+    #: imported | curated | llm_inferred | alumni_reported | user_declared
+    provenance: str
+    #: verified | unverified — drawn differently, never silently merged
+    verification_status: str
+    confidence: float
+    outgoing: bool
+    specificity: float | None = None
+    specificity_note: str | None = None
+
+
+class GraphSecondHopOut(BaseModel):
+    """A role reached through one of the candidate's competencies."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    #: The competency this role attaches through, so the view can draw
+    #: the real edge rather than a line straight from the candidate.
+    via_id: UUID
+    node: GraphNodeOut
+    rel_type: str
+    provenance: str
+    verification_status: str
+    #: Count of the candidate's competencies this role wants. The
+    #: ranking, and a count of stored edges rather than a score.
+    shared: int
+
+
+class GraphExpandResponse(BaseModel):
+    node: GraphNodeOut
+    neighbours: list[GraphNeighbourOut]
+    #: How many neighbours exist in total, against how many are returned.
+    #: Surfaced so the view can say "showing 12 of 97" rather than
+    #: presenting a truncated neighbourhood as the whole of it.
+    total: int
+    truncated: bool
+    #: Populated only for the candidate seed, which goes one hop further
+    #: so the first view shows roles and not just the user's own skills.
+    second_hop: list[GraphSecondHopOut] = []
+    second_hop_total: int = 0

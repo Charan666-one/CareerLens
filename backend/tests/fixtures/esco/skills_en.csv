@@ -1,4 +1,20 @@
 conceptType,conceptUri,skillType,reuseLevel,preferredLabel,altLabels,hiddenLabels,status,modifiedDate,scopeNote,definition,inScheme,description
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/03ff0d53-573a-47a0-a0ad-1995815a4339,knowledge,sector-specific,information structure,"data structuring methods
+types of data infrastructure
+data infrastructure",,released,2025-06-25T08:20:05.218Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The type of infrastructure which defines the format of data: semi-structured, unstructured and structured."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/05e5e14f-ffa6-4106-b311-c6335ccc2bd2,knowledge,cross-sector,solar energy,"solar thermal energy
+energy from sunlight
+STE
+solar technology
+renewable solar
+solar power
+photovoltaic energy
+energy from the sun
+sun energy",,released,2025-02-27T12:45:08.961Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/green,
+http://data.europa.eu/esco/concept-scheme/member-skills","The energy which originates from light and heat from the sun, and which can be harnessed and used as a renewable source of energy using different technologies, such as photovoltaics (PV) for electricity production and solar thermal energy (STE) for thermal energy generation."
 KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/0760bfac-9a03-427a-ad84-ccd33a2f2ae8,knowledge,cross-sector,mathematical modelling,"mathematical computation
 mathematical representation
 mathematical simulation",,released,2024-01-29T11:25:09.926Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
@@ -7,6 +23,28 @@ KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/0823ccef-813f-4f22-afe
 computer-based simulation",,released,2025-04-11T13:04:46.998Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
 http://data.europa.eu/esco/concept-scheme/member-skills,
 http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","A programme run on a computer that represents dynamic responses of a system to explore a mathematical model behaviour, using a model of a real system, composed of mathematical equations."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/0af062de-eb43-41e9-9b96-249e2cd22d26,skill/competence,sector-specific,use markup languages,"use html
+use mark-up languages
+use XHTML
+use HTML
+use Html",,released,2025-04-16T09:52:41.856Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","Utilise computer languages that are syntactically distinguishable from the text, to add annotations to a document, specify layout and process types of documents such as HTML."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/11c56452-fcec-4b00-9695-cca4728e5048,knowledge,cross-sector,marketing analytics,marketing data analytics,,released,2023-11-29T16:23:45.855Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036",The set of processes for employing data to improve the effectiveness of marketing activities. It involves analysing metrics such as the Return on Investment (ROI) for identify opportunities of improvement.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/142f7164-fe09-49ec-af18-7c9e86269d9e,knowledge,cross-sector,battery fluids,"fluids in battery
+electrolyte solution
+electrolyte fluid
+properties of battery fluids
+electrolyte
+characteristics of battery fluids",,released,2025-02-27T12:45:08.961Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills",The characteristics and properties of battery fluids.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/143769cb-b61e-47d8-a61e-eedfbec1016c,knowledge,cross-sector,business intelligence,"business analytics
+BI
+business intelligence tools",,released,2025-06-25T08:20:05.218Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036",The tools used to transform large amounts of raw data into relevant and helpful business information.
 KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/209a5498-3449-4689-8ed9-bd08cab4fd78,knowledge,cross-sector,engineering principles,"engineering fieldwork principles
 engineering work principles
 engineering research principles
@@ -15,6 +53,10 @@ engineering analysis principles
 engineering application principles
 engineering studies principles",,released,2024-02-09T17:29:17.515Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
 http://data.europa.eu/esco/concept-scheme/member-skills","The engineering elements like functionality, replicability, and costs in relation to the design and how they are applied in the completion of engineering projects."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/2180bd8c-86de-4889-8165-adac902eee9d,knowledge,sector-specific,embedded systems,"embedded systems software architectures
+embedded software",,released,2025-04-11T13:10:40.497Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The computer systems and components with a specialised and autonomous function within a larger system or machine such as embedded systems software architectures, embedded peripherals, design principles and development tools."
 KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/21d2f96d-35f7-4e3f-9745-c533d2dd6e97,knowledge,cross-sector,computer programming,"GCC
 Ada
 ALGOL
@@ -129,6 +171,10 @@ Tcl",released,2025-02-27T12:45:08.961Z,,,"http://data.europa.eu/esco/concept-sch
 http://data.europa.eu/esco/concept-scheme/member-skills,
 http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036,
 http://data.europa.eu/esco/concept-scheme/digcomp","The techniques and principles of software development, such as analysis, algorithms, coding, testing and compiling of programming paradigms (e.g. object oriented programming, functional programming) and of programming languages."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/2450c3b3-e78e-435b-b84d-e05d984e71dc,knowledge,sector-specific,software architecture models,"software architecture patterns
+software architecture frameworks",,released,2025-06-25T08:20:05.218Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The set of structures and models needed to understand or describe the software system, including the software elements, the relations between them and the properties of both elements and relations."
 KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/25f0ea33-b4a2-4f31-b7b4-7d20e827b180,knowledge,sector-specific,data mining,data scraping,,released,2025-06-25T08:20:05.218Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
 http://data.europa.eu/esco/concept-scheme/member-skills,
 http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The methods of artificial intelligence, machine learning, statistics and databases used to extract content from a dataset."
@@ -137,6 +183,15 @@ matter mechanics
 material workings
 component mechanics",,released,2024-02-09T17:29:13.7Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
 http://data.europa.eu/esco/concept-scheme/member-skills","The behaviour of solid objects when subjected to stresses and strains, and the methods to calculate these stresses and strains."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/2b9f4584-da2e-44e2-a2fb-4dd4fc64c1a2,knowledge,cross-sector,integrated circuits,"microchip
+signal circuits
+ICs
+integrated electronic circuits
+IC
+monolithic integrated circuits
+chip
+hybrid integrated circuit",,released,2023-06-19T15:51:12.556Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills","Electronic components, made up from a set of electronic circuits which are placed on semiconductor material, such as silicon. Integrated circuits (IC) can hold billions of electronic components on a microscale and are one of basic components of electronic devices."
 KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/2ee670aa-c687-4ff7-92eb-0abc9b57e5f2,knowledge,sector-specific,mechanics of vessels,"ship mechanics
 boat mechanics
 mechanics of ships
@@ -151,6 +206,9 @@ Infovis
 information visualization",Prezi,released,2025-02-27T12:45:08.961Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
 http://data.europa.eu/esco/concept-scheme/member-skills,
 http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The visual representation and interaction techniques, such as histograms, scatter plots, surface plots, tree maps and parallel coordinate plots, that can be used to present abstract numerical and non-numerical data, in order to reinforce the human understanding of this information."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/397da142-ab35-48fe-b154-7c38f447adfb,knowledge,cross-sector,digital systems,digital information systems,,released,2023-11-29T16:26:49.348Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","Systems to store, process and spread information in digital form. They are hardware, software and networks, as well as the ways in which these can be employed."
 KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/3a2d5b45-56e4-4f5a-a55a-4a4a65afdc43,knowledge,cross-sector,machine learning,"ML
 supervised learning
 machine learning models
@@ -167,6 +225,11 @@ study of mathematics
 maths
 calculation",,released,2025-02-27T12:45:08.961Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
 http://data.europa.eu/esco/concept-scheme/member-skills","Mathematics is the study of topics such as quantity, structure, space, and change. It involves the identification of patterns and formulating new conjectures based on them. Mathematicians strive to prove the truth or falsity of these conjectures. There are many fields of mathematics, some of which are widely used for practical applications."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/43ae58b9-5e56-4524-b45a-b422777a0576,knowledge,cross-sector,database,"non-relational database
+types of databases
+relational database",,released,2025-02-27T12:45:08.961Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The classification of databases, that includes their purpose, characteristics, terminology, models and use such as XML databases, document-oriented databases and full text databases."
 KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/45f1ae17-c20d-40fc-9307-7d33b6ca9213,knowledge,cross-sector,image recognition,"image interpretation
 image detection
 visual recognition
@@ -176,30 +239,147 @@ http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036",
 KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/48db96bf-3314-45c6-bad8-fdb6e20e5639,knowledge,cross-sector,data engineering,data engineering methods,,released,2023-11-29T16:26:35.334Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
 http://data.europa.eu/esco/concept-scheme/member-skills,
 http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036",The process of developing and constructing systems for implementing data collection and analysis at large scale.
-KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/5b26f08b-88bc-45f0-b901-530d7786466b,knowledge,cross-sector,scientific computing,"computational science
-scientific computation",,released,2023-11-29T16:24:35.284Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/553e1d2d-abf1-4b37-8ac4-c5c78a8edbc0,knowledge,sector-specific,proxy servers,Nginx web server,,released,2023-05-05T16:04:40.934Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
 http://data.europa.eu/esco/concept-scheme/member-skills,
-http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The interdisciplinary field between computer science, mathematics and engineering. It concerns the employment of technical approaches and theoretical frameworks, and the use of computers, to address issues in science and engineering."
-KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/6360a934-cc87-4954-9656-b32db20592e3,knowledge,cross-sector,quantitative analysis,quantitative data analysis,,released,2023-11-29T16:26:13.467Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
-http://data.europa.eu/esco/concept-scheme/member-skills,
-http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036",The technique of employing statistical and mathematical modelling and measurement to represent a specific reality through numbers.
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The proxy tools which act as an intermediary for requests from users searching for resources e.g. files and web pages from other servers such as Burp, WebScarab, Charles or Fiddler."
 KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/65e58886-bd1e-4c5b-8ca5-8d9b353c8aa1,knowledge,cross-sector,data visualisation software,data presentation software,"Microsoft Power BI
 ggplot2
 Power BI
 Tableau",released,2023-11-29T16:28:10.548Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
 http://data.europa.eu/esco/concept-scheme/member-skills,
 http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","A computer tool or application that creates a graphical and visual representation of data, allowing a better understanding and interpretation of complex data through visual elements such as maps, charts, infographics or graphs."
-KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/692ace70-7f97-4214-92bd-88f7637d8a44,knowledge,cross-sector,physics,"study of matter
-physical science
-natural science
-concepts in physics
-concepts of physics
-laws of physics",,released,2024-02-09T17:29:11.47Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
-http://data.europa.eu/esco/concept-scheme/member-skills","The natural science involving the study of matter, motion, energy, force and related notions."
-KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/72a74f69-5cf1-43c5-99b9-62a444578919,knowledge,sector-specific,engineering processes,"engineering strategy
-engineering methodologies",,released,2025-06-25T08:20:05.218Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
-http://data.europa.eu/esco/concept-scheme/member-skills",The systematic approach to the development and maintenance of engineering systems.
-KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/0760bfac-9a03-427a-ad84-ccd33a2f2ae8,knowledge,cross-sector,mathematical modelling,"mathematical computation
-mathematical representation
-mathematical simulation",,released,2024-01-29T11:25:09.926Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
-http://data.europa.eu/esco/concept-scheme/member-skills","The process of establishing a mathematical representation problem, such as equations, of a real-word to provide insights, discover new features about the problematic scenario, better understand the original problem or to make predictions about it."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/69bbd53f-fbb0-4476-b4b2-ef7844464e28,knowledge,sector-specific,web programming,markup programming,,released,2024-02-09T17:29:10.678Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The programming paradigm that is based on combining markup (which adds context and structure to text) and other web programming code, such as AJAX, javascript and PHP, in order to carry out appropriate actions and visualise the content."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/734b6025-0d14-499d-8e95-fdf512058e77,knowledge,cross-sector,image formation,"representation of an object to an image plane
+processes by which images are formed
+processes of image formation",,released,2024-02-28T15:14:09.77Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills","The principles and factors determining the formation of an image such as geometry, radiometry, photometry, sampling and analog to digital conversion."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/7ee4c2ea-b349-4bd2-81a3-ec31475d4833,knowledge,cross-sector,statistics,"experimental data
+use of data in performance of work
+use of statistics
+organisation of data
+data analysis
+survey data
+use of statistics in performance of work
+data collection
+stats
+data work
+big data
+metadata
+statistical analysis
+use of data
+administrative data",,released,2025-04-16T11:50:25.475Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills","The study of statistical theory, methods and practices such as collection, organisation, analysis, interpretation and presentation of data. It deals with all aspects of data including the planning of data collection in terms of the design of surveys and experiments in order to forecast and plan work-related activities."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/95c35c3a-035f-47c2-90cf-7e934d20fc08,knowledge,cross-sector,electronics,"electronic devices
+electronic components
+functioning of electronics
+functions of electronic systems
+electronic equipment
+principles of electronic systems
+electronic systems
+aspects of electronics
+characteristics of electronic systems
+features of electronics
+electronic apparatus
+characteristics of electronic equipment",,released,2023-03-28T14:38:05.583Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The functioning of electronic circuit boards, processors, chips, and computer hardware and software, including programming and applications."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/9b9de2a4-d8af-4a7b-933a-a8334ae60067,knowledge,sector-specific,JavaScript Framework,,"JQuery
+React
+Vue.js
+Angular",released,2025-02-27T12:45:08.961Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The JavaScript software development environments which provide specific features and components ( such as HTML generation tools, Canvas support or Visual design) that support and guide JavaScript web applications development."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/9d2e926f-53d9-41f5-98f3-19dfaa687f3f,knowledge,sector-specific,tools for software configuration management,"tools for software version control
+Rudder
+NOC
+OCS Inventory NG with GLPI
+Bcfg2
+Rundeck
+Synctool
+SmartFrog
+CFEngine
+Local ConFiGuration system
+source control
+Radmind
+cdist
+Quattor
+ISconf
+revision control
+NixOS
+git
+PIKT
+software tools for version control
+Open pc server integration","Rudder
+Bcfg2
+Rundeck
+Synctool
+Local ConFiGuration system
+Radmind
+cdist
+OCS Inventory NG with GLPI
+PIKT
+Open pc server integration
+NOC
+NixOS
+SmartFrog
+Quattor
+CFEngine
+git
+ISconf",released,2024-02-09T17:29:09.009Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The software programs to perform configuration identification, control, status accounting and audit, such as CVS, ClearCase, Subversion, GIT and TortoiseSVN perform this management."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/a2b5dcf3-5b6a-453d-876c-cff540c0faf1,knowledge,cross-sector,CAD software,"CADD software
+CAD software for modelling
+computer assisted design
+software computer assisted design and drafting software
+CAD software for design
+CAD software for simulation","CATIA V5
+Inventor
+CATIA
+Autodesk AutoCAD
+MathCad
+Autodesk Inventor
+CATIA R2023x
+Microstation
+3DEXPERIENCE CATIA",released,2025-04-11T14:04:13.46Z,"CAD software should be differentiated from computer-aided design and drafting (CADD) software. CADD systems are CAD systems with additional drafting features. For example, CADD systems enable an engineer or <a resource=""http://data.europa.eu/esco/occupation/8c3f536e-ba66-4321-ba40-363dc39f129b"" typeOf=""http://data.europa.eu/esco/model#Occupation"" href=""http://data.europa.eu/esco/occupation/8c3f536e-ba66-4321-ba40-363dc39f129b""><span property=""http://www.w3.org/2000/01/rdf-schema#label"" xml:lang=""en"">architect</span></a> to insert size annotations and other notes into a design.",,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The computer-aided design (CAD) software for creating, modifying, analysing or optimising a design."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/bd14968e-e409-45af-b362-3495ed7b10e0,knowledge,sector-specific,cloud technologies,"cloud computing
+edge computing",AWS,released,2025-02-27T12:45:08.961Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The technologies which enable access to hardware, software, data and services through remote servers and software networks irrespective of their location and architecture."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/bf6c5ed4-84af-440f-abcc-7fa5ba19c738,knowledge,occupation-specific,real-time computing,"real-time computing systems
+real-time data systems",,released,2025-06-25T08:20:05.218Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036",The ICT hardware and software systems which are bound to respond to input within precisely tight constraints of time.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/ecc4552a-92c5-4222-b18d-faf5ac841080,knowledge,cross-sector,deep learning,"deep neural networking
+deep learning methods
+deep learning principles",,released,2024-03-01T11:05:54.386Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills","The principles, methods and algorithms of deep learning, a subfield of artificial intelligence and machine learning. Common neural networks like perceptrons, feed-forward, backpropagation, and convolutional and recurrent neural networks."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/f0de4973-0a70-4644-8fd4-3a97080476f4,knowledge,sector-specific,DevOps,"DevOps development
+DevOps based software development
+DevOps methodology",,released,2025-06-25T08:20:05.218Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036",The DevOps development approach is a methodology to design software systems and applications focused on the collaboration and between software programmers and other ICT professionals and automation.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/f84a433f-34f1-4083-b0a3-24802623509c,knowledge,sector-specific,web services,web services systems,,released,2023-11-29T16:27:01.553Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036",XML-based information systems that allows for direct interactions between applications through Internet. It is a set of protocols for transferring data between applications and systems.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/f9a6f35b-01a7-40c9-8b61-b6ee46f97272,knowledge,sector-specific,operating systems,"OS architecture
+AS400
+WIN/NT
+Novell
+VMS","MacOS
+Android
+Ubuntu
+Linux
+IOS
+Windows",released,2025-06-25T08:20:05.218Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The features, restrictions, architectures and other characteristics of operating systems such Linux, Windows, MacOS, etc."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/03ff0d53-573a-47a0-a0ad-1995815a4339,knowledge,sector-specific,information structure,"data structuring methods
+types of data infrastructure
+data infrastructure",,released,2025-06-25T08:20:05.218Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036","The type of infrastructure which defines the format of data: semi-structured, unstructured and structured."

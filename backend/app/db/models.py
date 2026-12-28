@@ -176,11 +176,16 @@ class Competency(Base):
     concept_kind = Column(String, index=True)   # skill/competence | knowledge
     reuse_level = Column(String, index=True)    # transversal … occupation-specific
     status = Column(String)
-    # Links an imported concept to the hand-curated V1 `skills` row it
-    # corresponds to, so the existing seed stays an overlay instead of
-    # becoming a duplicate set of nodes.
-    local_skill_id = Column(UUID(as_uuid=True), ForeignKey("skills.id"), index=True)
     imported_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # The link to the hand-curated V1 `skills` rows is NOT a column here.
+    # It was, and the column silently lost data: the relationship is
+    # many-to-one (ESCO lists `matlab`, `tensorflow` and `openCV` as
+    # alternative labels of the single competency `computer vision`), so a
+    # one-to-one foreign key kept only whichever local skill was written
+    # last. It now lives in graph_edges as MAPS_TO, which also gives each
+    # mapping its own provenance — an exact ESCO label match and a curated
+    # editorial judgement are not the same kind of claim.
 
 
 class GraphEdge(Base):
@@ -217,3 +222,34 @@ class GraphEdge(Base):
     valid_from = Column(DateTime(timezone=True))
     valid_until = Column(DateTime(timezone=True))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class CandidateNode(Base):
+    """A candidate's position in the career graph.
+
+    One row per user, holding the graph-side projection of their profile.
+    `AnalysisState.profile` stays the pipeline's own record; this is the
+    part the graph can be traversed from, which a per-user JSON column
+    cannot be — a JSON blob answers "what are this user's skills" but never
+    "which users have this skill", and discovery needs the second.
+
+    The competencies themselves are not duplicated here. They hang off this
+    node as HAS_COMPETENCY edges in graph_edges, so a candidate is reached
+    by exactly the same traversal as any other node.
+    """
+
+    __tablename__ = "candidate_nodes"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), unique=True, nullable=False, index=True)
+
+    # Denormalised from the profile stage so the map can label and filter
+    # candidate nodes without reading AnalysisState on every traversal.
+    primary_domain = Column(String, index=True)
+    experience_level = Column(String)
+    # How many extracted skills reached the occupational graph, and how many
+    # did not. Kept because a candidate whose skills are all unmapped looks
+    # identical to one with no skills, and the two need different answers.
+    mapped_skill_count = Column(Integer, default=0)
+    unmapped_skill_count = Column(Integer, default=0)
+
+    built_at = Column(DateTime(timezone=True), server_default=func.now())

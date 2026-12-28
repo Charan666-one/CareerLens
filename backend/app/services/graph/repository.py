@@ -22,7 +22,7 @@ from uuid import UUID
 import networkx as nx
 from sqlalchemy.orm import Session
 
-from app.db.models import Competency, GraphEdge, Occupation
+from app.db.models import CandidateNode, Competency, GraphEdge, Occupation, Skill
 
 NodeRef = tuple[str, UUID]
 
@@ -137,6 +137,18 @@ class NetworkXGraphRepository(GraphRepository):
             Competency.id, Competency.preferred_label, Competency.reuse_level
         ):
             g.add_node(("competency", comp_id), label=label, reuse_level=reuse)
+
+        # The local curated skills and the candidates are nodes too. They
+        # must be loaded even though nothing in the imported taxonomy
+        # mentions them: their edges (MAPS_TO, HAS_COMPETENCY) are dropped
+        # as dangling if an endpoint is missing, which would silently
+        # disconnect every candidate from the graph.
+        for skill_id, name in db.query(Skill.id, Skill.name):
+            g.add_node(("skill", skill_id), label=name)
+        for cand_id, domain in db.query(
+            CandidateNode.id, CandidateNode.primary_domain
+        ):
+            g.add_node(("candidate", cand_id), label=domain or "candidate")
 
         for e in db.query(GraphEdge).all():
             src, dst = (e.src_kind, e.src_id), (e.dst_kind, e.dst_id)

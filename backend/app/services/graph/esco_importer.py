@@ -17,6 +17,11 @@ The dataset is not committed: it is ~10 MB zipped and carries its own
 licence terms. See docs/DATA_SOURCES.md for how to fetch it and what the
 attribution requires.
 
+Linking these concepts to the hand-curated local skills is NOT done here:
+see app/services/graph/skill_bridge.py, which writes MAPS_TO edges with
+their own provenance. It used to be a column on Competency and silently
+lost data, because the relationship is many-to-one.
+
 Running this twice is a no-op. Entities are matched on their ESCO
 conceptUri and edges on (source, target, relation), so a re-import after a
 dataset upgrade updates in place instead of duplicating the graph.
@@ -31,7 +36,7 @@ from typing import Iterator
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.db.models import Competency, GraphEdge, Occupation, Skill
+from app.db.models import Competency, GraphEdge, Occupation
 
 SOURCE = "esco:v1.2.1"
 
@@ -64,12 +69,11 @@ class ImportReport:
     competencies: int = 0
     edges: int = 0
     skipped_relations: int = 0
-    linked_local_skills: int = 0
 
     def __str__(self) -> str:
         return (
             f"occupations={self.occupations:,} competencies={self.competencies:,} "
-            f"edges={self.edges:,} linked_local_skills={self.linked_local_skills} "
+            f"edges={self.edges:,} "
             f"skipped_relations={self.skipped_relations:,}"
         )
 
@@ -219,43 +223,11 @@ def import_occupation_skill_edges(db: Session, directory: Path) -> tuple[int, in
     return len(edges), skipped
 
 
-def link_local_skills(db: Session) -> int:
-    """Point the hand-curated V1 skills at their imported equivalents.
-
-    The existing 71 seed skills stay the local overlay — jobs and the V1
-    pipeline still reference them. Matching them by label to an ESCO concept
-    means the graph has one node per real-world skill instead of two
-    unconnected ones.
-
-    Matching is exact on the lowercased preferred label or any alternative
-    label. Anything fuzzier belongs in a reviewed normalisation step, not in
-    an importer that runs unattended.
-    """
-    by_label: dict[str, object] = {}
-    for comp in db.query(Competency).all():
-        by_label.setdefault(comp.preferred_label.strip().lower(), comp)
-        for alt in comp.alt_labels or []:
-            by_label.setdefault(alt.strip().lower(), comp)
-
-    linked = 0
-    for skill in db.query(Skill).all():
-        candidates = [skill.name] + list(skill.aliases or [])
-        for candidate in candidates:
-            match = by_label.get((candidate or "").strip().lower())
-            if match is not None:
-                match.local_skill_id = skill.id
-                linked += 1
-                break
-    db.commit()
-    return linked
-
-
 def run_import(db: Session, directory: Path) -> ImportReport:
     report = ImportReport()
     report.occupations = import_occupations(db, directory)
     report.competencies = import_competencies(db, directory)
     report.edges, report.skipped_relations = import_occupation_skill_edges(db, directory)
-    report.linked_local_skills = link_local_skills(db)
     return report
 
 

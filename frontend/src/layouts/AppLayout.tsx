@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { to: "/", label: "Overview" },
   { to: "/jobs", label: "Jobs" },
   { to: "/roadmap", label: "Roadmap" },
+  { to: "/roles", label: "Roles" },
 ]
 
 export default function AppLayout() {

@@ -2,9 +2,10 @@
 Phase 1 deliverable: the career knowledge graph must be importable,
 re-importable and structurally sound.
 
-These run against a committed fixture — 3 occupations, 17 skills and 18
-relations carved out of the real ESCO v1.2.1 CSVs — rather than the full
-dataset, which is ~10 MB and carries its own licence terms (see
+These run against a committed fixture — 3 occupations, 38 skills and 21
+relations (both essential and optional) carved out of the real ESCO v1.2.1
+CSVs, including every concept the curated skill bridge maps onto — rather
+than the full dataset, which is ~10 MB and carries its own licence terms (see
 docs/DATA_SOURCES.md). The fixture keeps the real column layout, and
 deliberately repeats one occupation and one skill row, because the
 published dataset does exactly that and it broke the first import.
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from app.db.models import Competency, GraphEdge, Occupation, Skill
+from app.db.models import Competency, GraphEdge, Occupation
 from app.services.graph import esco_importer
 from app.services.graph.repository import NetworkXGraphRepository
 
@@ -35,8 +36,13 @@ def imported(db_session):
 
 def test_import_loads_the_fixture(imported):
     assert imported.query(Occupation).count() == 3
-    assert imported.query(Competency).count() == 17
-    assert imported.query(GraphEdge).count() == 18
+    assert imported.query(Competency).count() == 38
+    assert (
+        imported.query(GraphEdge)
+        .filter(GraphEdge.rel_type.in_(["REQUIRES_SKILL", "PREFERS_SKILL"]))
+        .count()
+        == 21
+    )
 
 
 def test_duplicate_rows_in_the_source_collapse(imported):
@@ -128,36 +134,13 @@ def test_imported_edges_cite_their_source(imported):
                for e in imported.query(GraphEdge).all())
 
 
-# ------------------------------------------------------------- local link
-
-
-def test_curated_skills_link_to_imported_concepts_without_duplicating(
-    imported, skills
-):
-    """The hand-curated seed stays an overlay, not a second set of nodes.
-
-    Only a subset links, and that is expected rather than a failure: ESCO
-    describes what people do ("cloud technologies"), while the local seed
-    names tools ("docker"). The assertion is that linking is one-to-one,
-    not that it is total."""
-    linked = (
-        imported.query(Competency)
-        .filter(Competency.local_skill_id.isnot(None))
-        .all()
-    )
-    skill_ids = [c.local_skill_id for c in linked]
-    assert len(skill_ids) == len(set(skill_ids)), "a local skill linked twice"
-    for c in linked:
-        assert imported.query(Skill).get(c.local_skill_id) is not None
-
-
 # -------------------------------------------------------------- repository
 
 
 def test_repository_loads_the_graph(imported):
     repo = NetworkXGraphRepository.from_db(imported)
-    assert repo.node_count() == 20      # 3 occupations + 17 competencies
-    assert repo.edge_count() == 18
+    assert repo.node_count() == 41      # 3 occupations + 38 competencies
+    assert repo.edge_count() == 21
 
 
 def test_shared_competencies_surface_occupations_with_their_evidence(imported):

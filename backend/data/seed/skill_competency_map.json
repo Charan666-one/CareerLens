@@ -1,0 +1,68 @@
+{
+  "_comment": [
+    "Curated bridge from the hand-curated local skills (tools) to ESCO competencies.",
+    "ESCO describes what people do, not what they use: it has 'cloud technologies' but",
+    "no 'Docker'. Without this map a resume naming tools reaches none of the",
+    "occupational graph.",
+    "Each value is an ESCO preferred_label, resolved at import time. An unknown label",
+    "fails the import loudly rather than being skipped, so a dataset upgrade that",
+    "renames a concept cannot silently empty the bridge.",
+    "These are editorial judgements, not published facts, so every edge written from",
+    "this file carries provenance 'curated' and verification_status 'unverified'.",
+    "Skills absent from this map are deliberately absent: ESCO v1.2.1 has no concept",
+    "for hardware description languages (verilog, vhdl, systemverilog), for Go, or",
+    "for message brokers (kafka). A wrong mapping is worse than a missing one."
+  ],
+
+  "django": "web programming",
+  "flask": "web programming",
+  "fastapi": "web programming",
+  "expressjs": "web programming",
+  "spring-boot": "web programming",
+  "nodejs": "web programming",
+  "responsive-design": "web programming",
+
+  "react": "JavaScript Framework",
+  "vue": "JavaScript Framework",
+  "nextjs": "JavaScript Framework",
+  "redux": "JavaScript Framework",
+
+  "html": "use markup languages",
+  "tailwind-css": "use markup languages",
+
+  "rest-api": "web services",
+  "graphql": "web services",
+  "microservices": "software architecture models",
+
+  "aws": "cloud technologies",
+  "azure": "cloud technologies",
+  "gcp": "cloud technologies",
+  "docker": "cloud technologies",
+  "kubernetes": "cloud technologies",
+  "terraform": "tools for software configuration management",
+  "ci-cd": "DevOps",
+  "github-actions": "DevOps",
+  "nginx": "proxy servers",
+  "linux": "operating systems",
+
+  "pandas": "data mining",
+  "numpy": "statistics",
+  "matplotlib": "data visualisation software",
+  "power-bi": "data visualisation software",
+  "scikit-learn": "machine learning",
+  "pytorch": "deep learning",
+
+  "mongodb": "database",
+  "redis": "database",
+
+  "rtos": "real-time computing",
+  "can-protocol": "embedded systems",
+  "i2c-spi": "embedded systems",
+  "pcb-design": "electronics",
+  "analog-circuit-design": "electronics",
+  "vlsi": "integrated circuits",
+  "simulink": "computer simulation",
+  "autocad-electrical": "CAD software",
+
+  "golang": "computer programming"
+}

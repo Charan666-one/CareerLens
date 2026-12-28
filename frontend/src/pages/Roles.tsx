@@ -1,0 +1,191 @@
+import { useCallback, useEffect, useState } from "react"
+import RoleDetailPanel from "@/components/graph/RoleDetailPanel"
+import Card from "@/components/ui/Card"
+import EmptyState from "@/components/ui/EmptyState"
+import Pill from "@/components/ui/Pill"
+import {
+  fetchCandidateGraph,
+  fetchRole,
+  refreshCandidateGraph,
+  searchRoles,
+  type CandidateGraph,
+  type RoleDetail,
+  type RoleSummary,
+} from "@/services/graph"
+
+function errorMessage(err: unknown, fallback: string): string {
+  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data
+    ?.detail
+  if (typeof detail === "string") return detail
+  if (detail && typeof detail === "object" && "message" in detail) {
+    return String((detail as { message: unknown }).message)
+  }
+  return fallback
+}
+
+export default function Roles() {
+  const [query, setQuery] = useState("")
+  const [results, setResults] = useState<RoleSummary[]>([])
+  const [searching, setSearching] = useState(false)
+  const [role, setRole] = useState<RoleDetail | null>(null)
+  const [roleError, setRoleError] = useState<string | null>(null)
+  const [candidate, setCandidate] = useState<CandidateGraph | null>(null)
+  const [candidateNote, setCandidateNote] = useState<string | null>(null)
+
+  // The panel highlights which of *your* competencies reach a role, so the
+  // candidate's graph position has to exist before a role is opened. A 409
+  // here is the documented "no profile yet" answer, not a failure.
+  useEffect(() => {
+    let cancelled = false
+    fetchCandidateGraph()
+      .then((data) => !cancelled && setCandidate(data))
+      .catch((err) => {
+        if (cancelled) return
+        setCandidateNote(
+          errorMessage(err, "Could not load your graph position.")
+        )
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    const term = query.trim()
+    if (term.length < 2) {
+      setResults([])
+      return
+    }
+    // Debounced: 3,039 roles behind an ILIKE, and a keystroke per request
+    // would make the list flicker between stale answers.
+    setSearching(true)
+    const handle = window.setTimeout(() => {
+      searchRoles(term)
+        .then(setResults)
+        .catch(() => setResults([]))
+        .finally(() => setSearching(false))
+    }, 250)
+    return () => window.clearTimeout(handle)
+  }, [query])
+
+  const openRole = useCallback((id: string) => {
+    setRoleError(null)
+    fetchRole(id)
+      .then((data) => {
+        setRole(data)
+        window.scrollTo({ top: 0, behavior: "smooth" })
+      })
+      .catch((err) => setRoleError(errorMessage(err, "Could not load that role.")))
+  }, [])
+
+  const buildPosition = useCallback(() => {
+    refreshCandidateGraph()
+      .then((data) => {
+        setCandidate(data)
+        setCandidateNote(null)
+        if (role) openRole(role.id)
+      })
+      .catch((err) =>
+        setCandidateNote(errorMessage(err, "Could not build your graph position."))
+      )
+  }, [role, openRole])
+
+  return (
+    <div className="flex flex-col gap-9">
+      <header>
+        <span className="block text-[0.7rem] tracking-[0.14em] uppercase text-brass-strong mb-1.5">
+          Career landscape
+        </span>
+        <h1 className="font-display text-[1.7rem] text-balance mb-2">
+          What a role actually involves
+        </h1>
+        <p className="text-[0.92rem] text-text-dim max-w-[62ch]">
+          3,039 occupations from the ESCO taxonomy, each with the competencies it requires
+          and the ones it merely prefers. Search for one, and the panel marks which of your
+          own skills reach it.
+        </p>
+      </header>
+
+      <section>
+        <label htmlFor="role-search" className="sr-only">
+          Search roles
+        </label>
+        <input
+          id="role-search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search roles — try “data”, “embedded”, “vision”"
+          className="w-full bg-stone-raised border border-stone-line rounded px-4 py-2.5 text-[0.95rem] placeholder:text-text-dim focus:outline-none focus:border-brass/60"
+        />
+
+        {searching && <p className="text-sm text-text-dim mt-2">Searching…</p>}
+
+        {!searching && query.trim().length >= 2 && results.length === 0 && (
+          <p className="text-sm text-text-dim mt-2">
+            No role matches “{query.trim()}”. The taxonomy may name it differently —
+            there is no “machine learning engineer”, for instance, but there is an
+            “artificial intelligence engineer”.
+          </p>
+        )}
+
+        {results.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-1">
+            {results.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  onClick={() => openRole(r.id)}
+                  className="w-full text-left py-2 px-3 -mx-3 rounded hover:bg-stone transition-colors"
+                >
+                  <span className="text-[0.95rem]">{r.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {candidateNote && (
+        <Card className="p-4" accent="warn">
+          <p className="text-[0.9rem] mb-2">{candidateNote}</p>
+          <button
+            type="button"
+            onClick={buildPosition}
+            className="font-mono text-xs text-brass-strong hover:underline"
+          >
+            Build my graph position
+          </button>
+        </Card>
+      )}
+
+      {candidate && candidate.unmapped_skills.length > 0 && (
+        <Card className="p-4">
+          <p className="text-[0.86rem] text-text-dim mb-2">
+            {candidate.unmapped_skills.length} of your skills have no equivalent in the
+            taxonomy, so they cannot be matched against a role. They are not lost — the
+            taxonomy simply describes what people do rather than the tools they use.
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {candidate.unmapped_skills.map((name) => (
+              <li key={name}>
+                <Pill variant="neutral">{name}</Pill>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {roleError && <p className="text-warn text-sm">{roleError}</p>}
+
+      {role ? (
+        <RoleDetailPanel role={role} onOpenRole={openRole} />
+      ) : (
+        <EmptyState
+          title="No role open"
+          message="Search above and pick a role to see what the work involves."
+        />
+      )}
+    </div>
+  )
+}

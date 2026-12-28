@@ -42,11 +42,17 @@ onto the Skill versus Competency split in the V2 data model.
 Measured on the full v1.2.1 English CSV set:
 
 ```
-occupations=3,039  competencies=13,939  edges=126,051
-linked_local_skills=24  skipped_relations=0
+occupations=3,039  competencies=13,939  edges=126,051  skipped_relations=0
 ```
 
 Roughly 9 seconds against a local Postgres. Re-running changes nothing.
+
+Then build the bridge to the local curated skills (see below):
+
+```bash
+python -m app.services.graph.skill_bridge
+# bridge: 67 edges (24 matched, 43 curated), 4 skills unmapped
+```
 
 ### Getting the data
 
@@ -73,16 +79,59 @@ deliberately repeats a row so the fix cannot regress.
 
 **ESCO describes what people do, not what they use.** It has
 `cloud technologies` and `deploy cloud resource`; it has no `Docker` and no
-`Kubernetes`. Of the 71 hand-curated local skills, 24 link to an ESCO
-concept by exact label and 47 do not — and the 47 are almost all tool names
+`Kubernetes`. Of the 71 hand-curated local skills, 24 match an ESCO concept
+by exact label and 47 do not — and the 47 are almost all tool names
 (docker, react, pytorch, aws, terraform). This is a property of the
 dataset, not a defect in the importer.
 
-The consequence matters for later phases: a resume names tools, so
-something has to bridge "Docker" to `cloud technologies` before
-tool-level input can reach the occupational graph. That is either a small
-curated mapping or the embedding work in Phase 5. Until then the local
-seed and the imported graph are two layers that only partly meet.
+> **Correction.** This file, the Phase 1 commit message and the PR that
+> merged it all reported `linked_local_skills=24`. That was the number of
+> *matches*, not of links actually stored: only **21** persisted. The
+> relationship is many-to-one — ESCO lists `matlab`, `tensorflow` and
+> `openCV` as alternative labels of the single competency
+> `computer vision` — and `competencies.local_skill_id` was a one-to-one
+> foreign key, so each write overwrote the last and three links vanished.
+> The column is gone; see the bridge below.
+
+### The skill bridge
+
+`app/services/graph/skill_bridge.py` connects the local tool-level skills to
+ESCO competencies, writing `MAPS_TO` edges rather than a column. **67 of the
+71 local skills now reach the graph**, from two sources kept deliberately
+apart:
+
+| Source | How | Provenance | Verification |
+|---|---|---|---|
+| 24 matched | The skill's name or alias *is* an ESCO label | `imported` | `verified` |
+| 43 curated | `data/seed/skill_competency_map.json` | `curated` | `unverified` |
+
+ESCO's own alternative labels are the taxonomy's mapping, so those are
+verified. `docker → cloud technologies` is an editorial judgement nobody
+published, so it is not — and it carries confidence 0.6, because a tool is
+narrower than the competency it is filed under.
+
+A curated label that no longer resolves fails the build loudly. Skipping it
+would quietly shrink the bridge, and a shrunken bridge looks exactly like a
+candidate with few skills.
+
+**Four skills stay unmapped on purpose**: `verilog`, `vhdl`,
+`systemverilog` (ESCO v1.2.1 has no hardware-description-language concept)
+and `kafka` (no message-broker concept). A wrong mapping is worse than a
+missing one.
+
+### What a resume can and cannot evidence
+
+Worth knowing before building any readiness score. ESCO essentials are
+mostly `skill/competence` — verb phrases naming activities ("build
+recommender systems", "apply for research funding"). Of the 67 bridged
+skills, **65 point at `knowledge` concepts and only 2 at activities**.
+
+So for `data scientist`, which has 18 knowledge and 45 activity essentials,
+a resume-derived profile has a realistic ceiling near 18/63, not 63/63.
+Reporting one coverage figure tells a user they are "1.6% ready" when the
+honest claim concerns only the knowledge areas a resume can show. That is
+why `RoleIntelligence` reports `coverage` and `coverage_knowledge`
+separately.
 
 ### Licence — read before you redistribute
 
@@ -112,7 +161,10 @@ keep the same column layout; the tests do not depend on the real labels.
 `backend/data/seed/{skills,edges,jobs}.json` — 71 skills, 67 prerequisite
 edges, 30 jobs, hand-curated for V1.
 
-This stays. It is the tool-level overlay ESCO does not provide, it is what
-the V1 pipeline and the `jobs` table reference, and `competencies.local_skill_id`
-links an imported concept to its curated counterpart so the graph holds one
-node per real-world skill rather than two unconnected ones.
+This stays. It is the tool-level overlay ESCO does not provide, and it is
+what the V1 pipeline and the `jobs` table reference. `MAPS_TO` edges link
+each local skill to its ESCO counterpart, so the graph holds one node per
+real-world skill rather than two unconnected ones.
+
+`backend/data/seed/skill_competency_map.json` — the curated half of that
+bridge, 43 entries. Editorial judgements, not published facts; see above.

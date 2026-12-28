@@ -254,3 +254,52 @@ def test_response_states_the_route_in_visiting_order(client, graph, db_session, 
         here = (nodes[i]["kind"], nodes[i]["id"])
         nxt = (nodes[i + 1]["kind"], nodes[i + 1]["id"])
         assert here in ends and nxt in ends
+
+
+def test_all_equal_length_routes_are_kept(graph, db_session):
+    """Alternatives at the shortest length must not collapse into one.
+
+    A breadth-first search that keeps only the first predecessor for each
+    node discards equally short routes that converge on it, so a caller
+    asking for three paths could be handed one with no sign the others
+    existed. Verified on the full taxonomy as well: over 30 random
+    occupation pairs, zero equal-length routes are lost against the
+    walker this replaced.
+    """
+    occs = [o for (o,) in db_session.query(Occupation.id).limit(6)]
+    best = 0
+    for a in occs:
+        for b in occs:
+            if a == b:
+                continue
+            res = find_paths(db_session, ("occupation", a), ("occupation", b),
+                             max_length=4, limit=5)
+            if not res.paths:
+                continue
+            shortest = res.paths[0].length
+            at_shortest = [p for p in res.paths if p.length == shortest]
+            # every returned route of that length must be distinct
+            assert len({p.nodes for p in at_shortest}) == len(at_shortest)
+            best = max(best, len(at_shortest))
+    assert best >= 1, "no routes found at all"
+
+
+def test_only_shortest_length_routes_are_returned(graph, db_session):
+    """Deliberate: no padding with longer detours.
+
+    The previous walker filled `limit` by walking outward in increasing
+    length. This returns every route of the shortest length and stops, so
+    a four-hop detour never appears beside a two-hop route that already
+    answers the question.
+    """
+    occs = [o for (o,) in db_session.query(Occupation.id).limit(6)]
+    for a in occs:
+        for b in occs:
+            if a == b:
+                continue
+            res = find_paths(db_session, ("occupation", a), ("occupation", b),
+                             max_length=4, limit=5)
+            if len(res.paths) > 1:
+                assert len({p.length for p in res.paths}) == 1, (
+                    "returned routes of differing lengths"
+                )

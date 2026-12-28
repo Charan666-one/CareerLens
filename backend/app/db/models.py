@@ -115,3 +115,105 @@ class AnalysisState(Base):
     recommendations_updated_at = Column(DateTime(timezone=True))
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------------------------------------------------------------------
+# V2 career knowledge graph
+#
+# Typed entity tables plus ONE edge table. A single polymorphic node table
+# with a JSONB blob would cost foreign keys, typed constraints and usable
+# indexes on the entities that matter most; keeping the graph in one place
+# is what lets the storage engine be swapped later without touching the
+# services that reason over it.
+#
+# These live alongside the V1 pipeline tables rather than replacing them.
+# AnalysisState stays the home of pipeline output; the graph is queried
+# in both directions, which a per-user JSON column cannot do.
+# ---------------------------------------------------------------------
+
+
+class Occupation(Base):
+    """A career role, imported from an occupational taxonomy."""
+
+    __tablename__ = "occupations"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # Stable identifier in the source taxonomy (an ESCO conceptUri), which
+    # makes re-import idempotent and keeps provenance checkable.
+    external_id = Column(String, unique=True, nullable=False, index=True)
+    source = Column(String, nullable=False)
+    preferred_label = Column(String, nullable=False, index=True)
+    alt_labels = Column(ARRAY(String), default=[])
+    description = Column(Text)
+    definition = Column(Text)
+    # ISCO group: the taxonomy's own hierarchy, used to tell "same family"
+    # from "genuinely distant" when scoring novelty.
+    isco_group = Column(String, index=True)
+    status = Column(String)
+    imported_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class Competency(Base):
+    """A skill or knowledge concept from the taxonomy.
+
+    ESCO's `skillType` separates `skill/competence` from `knowledge`, which
+    is the Skill versus Competency split the V2 spec asks for, so both land
+    here with the distinction preserved rather than in two near-identical
+    tables.
+
+    `reuse_level` is the transferability signal, and it is the reason this
+    column is not optional: ESCO grades every concept from `transversal`
+    (carries anywhere) through `occupation-specific` (carries nowhere).
+    Discovery scoring reads it directly instead of inventing a heuristic.
+    """
+
+    __tablename__ = "competencies"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    external_id = Column(String, unique=True, nullable=False, index=True)
+    source = Column(String, nullable=False)
+    preferred_label = Column(String, nullable=False, index=True)
+    alt_labels = Column(ARRAY(String), default=[])
+    description = Column(Text)
+    concept_kind = Column(String, index=True)   # skill/competence | knowledge
+    reuse_level = Column(String, index=True)    # transversal … occupation-specific
+    status = Column(String)
+    # Links an imported concept to the hand-curated V1 `skills` row it
+    # corresponds to, so the existing seed stays an overlay instead of
+    # becoming a duplicate set of nodes.
+    local_skill_id = Column(UUID(as_uuid=True), ForeignKey("skills.id"), index=True)
+    imported_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class GraphEdge(Base):
+    """Every relationship in the career graph.
+
+    Endpoints are (kind, id) pairs rather than foreign keys, because one
+    edge table has to join entities of different types. Integrity is held
+    by the importer and asserted by the graph-integrity tests instead of
+    by the database — a deliberate trade for having one place to traverse.
+
+    `provenance` and `verification_status` are what stop an inferred
+    relationship from reading as a fact. Nothing may write an edge without
+    saying where it came from.
+    """
+
+    __tablename__ = "graph_edges"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+    src_kind = Column(String, nullable=False, index=True)
+    src_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    dst_kind = Column(String, nullable=False, index=True)
+    dst_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+
+    rel_type = Column(String, nullable=False, index=True)
+    weight = Column(Float, default=1.0)
+
+    # imported | curated | llm_inferred | alumni_reported | user_declared
+    provenance = Column(String, nullable=False)
+    evidence_ref = Column(String)
+    confidence = Column(Float, default=1.0)
+    # verified | unverified | inferred
+    verification_status = Column(String, nullable=False, default="unverified")
+
+    valid_from = Column(DateTime(timezone=True))
+    valid_until = Column(DateTime(timezone=True))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

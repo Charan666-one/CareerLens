@@ -1,0 +1,49 @@
+conceptType,conceptUri,iscoGroup,preferredLabel,altLabels,hiddenLabels,status,modifiedDate,regulatedProfessionNote,scopeNote,definition,inScheme,description,code,naceCode
+Occupation,http://data.europa.eu/esco/occupation/04849c5c-9236-4a75-aabb-11c6d03e459c,3115,marine engineering technician,"marine vessel engineering technician
+boat engineering technician
+submarine engineering technologist
+marine engineering technologist
+vessel technologist
+submarine engineering technician
+marine technologist
+submarine technologist
+vessel engineering technician
+pleasure craft engineering technician
+ship engineering technician
+yacht engineering technician
+cargo vessel engineering technician
+vessel engineering technologist",,released,2024-01-16T13:14:52.933Z,http://data.europa.eu/esco/regulated-professions/unregulated,,,"http://data.europa.eu/esco/concept-scheme/member-occupations,
+http://data.europa.eu/esco/concept-scheme/occupations","Marine engineering technicians carry out technical functions to help marine engineers with the design, development, manufacturing and testing processes, installation and maintenance of all types of boats from pleasure crafts to naval vessels, including submarines. They also conduct experiments, collect and analyse data and report their findings.",3115.1.7,"http://data.europa.eu/ux2/nace2.1/7112,
+http://data.europa.eu/ux2/nace2.1/301,
+http://data.europa.eu/ux2/nace2.1/50"
+Occupation,http://data.europa.eu/esco/occupation/1c5a45b9-440e-4726-b565-16a952abd341,2511,computer vision engineer,"computer vision applied scientist
+computer vision expert
+computer vision specialist
+computer vision project engineer
+smart technics computer vision engineer",,released,2024-04-10T15:55:12.909Z,http://data.europa.eu/esco/regulated-professions/unregulated,,,"http://data.europa.eu/esco/concept-scheme/member-occupations,
+http://data.europa.eu/esco/concept-scheme/occupations","Computer vision engineers research, design, develop, and train artificial intelligence algorithms and machine learning primitives that understand the content of digital images based on a large amount of data. They apply this understanding to solve different real-world problems such as security, autonomous driving, robotic manufacturing, digital image classification, medical image processing and diagnosis, etc.",2511.2,"http://data.europa.eu/ux2/nace2.1/621,
+http://data.europa.eu/ux2/nace2.1/622"
+Occupation,http://data.europa.eu/esco/occupation/258e46f9-0075-4a2e-adae-1ff0477e0f30,2511,data scientist,"data expert
+research data scientist
+data research scientist
+electromobility data scientist",,released,2025-04-11T11:38:25.534Z,http://data.europa.eu/esco/regulated-professions/unregulated,Excludes people performing engineering and programming activities. Excludes people performing managerial and general focus research activities.,,"http://data.europa.eu/esco/concept-scheme/member-occupations,
+http://data.europa.eu/esco/concept-scheme/8ae4b9f3-507e-4057-a145-2f96f0132613,
+http://data.europa.eu/esco/concept-scheme/occupations","Data scientists find and interpret rich data sources, manage large amounts of data, merge data sources, ensure consistency of data-sets, and create visualisations to aid in understanding data. They build mathematical models using data, present and communicate data insights and findings to specialists and scientists in their team and if required, to a non-expert audience, and recommend ways to apply the data.",2511.4,"http://data.europa.eu/ux2/nace2.1/621,
+http://data.europa.eu/ux2/nace2.1/622"
+Occupation,http://data.europa.eu/esco/occupation/04849c5c-9236-4a75-aabb-11c6d03e459c,3115,marine engineering technician,"marine vessel engineering technician
+boat engineering technician
+submarine engineering technologist
+marine engineering technologist
+vessel technologist
+submarine engineering technician
+marine technologist
+submarine technologist
+vessel engineering technician
+pleasure craft engineering technician
+ship engineering technician
+yacht engineering technician
+cargo vessel engineering technician
+vessel engineering technologist",,released,2024-01-16T13:14:52.933Z,http://data.europa.eu/esco/regulated-professions/unregulated,,,"http://data.europa.eu/esco/concept-scheme/member-occupations,
+http://data.europa.eu/esco/concept-scheme/occupations","Marine engineering technicians carry out technical functions to help marine engineers with the design, development, manufacturing and testing processes, installation and maintenance of all types of boats from pleasure crafts to naval vessels, including submarines. They also conduct experiments, collect and analyse data and report their findings.",3115.1.7,"http://data.europa.eu/ux2/nace2.1/7112,
+http://data.europa.eu/ux2/nace2.1/301,
+http://data.europa.eu/ux2/nace2.1/50"

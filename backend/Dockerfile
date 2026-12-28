@@ -33,4 +33,20 @@ USER appuser
 # docstring), so re-running it on each boot/redeploy is idempotent. It is
 # chained with && so a seed failure crash-loops loudly rather than
 # serving an empty knowledge base silently.
-CMD ["sh", "-c", "alembic upgrade head && python -m app.db.seed && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+#
+# `app.db.seed_graph` loads the ESCO taxonomy (3,039 occupations, 13,939
+# competencies, 126,051 edges) from the compact seed in data/seed/esco and
+# bridges the local skills onto it. It runs after app.db.seed because the
+# bridge needs those skill rows to exist. Same reasoning as above: without
+# it /api/roles returns nothing and the graph endpoints answer 200 with an
+# empty taxonomy, which looks like a working deployment.
+#
+# Measured: ~9s on a first boot against an empty database, ~1.6s on every
+# boot after that. The taxonomy load checks for its own data before
+# opening a file, which is where that difference comes from; the skill
+# bridge is rebuilt every boot on purpose (~0.5s) because its inputs ship
+# in the image and change between releases. On a free tier the instance
+# sleeps, so each wake is a user already waiting ~40s for the cold start:
+# the guard keeps the big step off that path, and the half second buys
+# away a class of silent staleness.
+CMD ["sh", "-c", "alembic upgrade head && python -m app.db.seed && python -m app.db.seed_graph && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

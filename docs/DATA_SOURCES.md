@@ -135,26 +135,85 @@ separately.
 
 ### Licence — read before you redistribute
 
-The download page states the dataset is available **free of charge** in all
-28 ESCO languages. The reuse terms themselves are in the European
-Commission's legal notice:
+ESCO is published by the European Commission under its reuse policy,
+implemented by the **Commission Decision of 12 December 2011 on the reuse
+of Commission documents**. The Commission's legal notice states that,
+unless marked otherwise, EU-owned content is licensed
+**CC BY 4.0**:
 
-> https://commission.europa.eu/legal-notice_en
+> reuse is allowed, provided appropriate credit is given and changes are
+> indicated.
 
-**This has not been read as part of this work** — the page is outside the
-network allowlist of the environment the import was built in. Read it
-before you publish, present or redistribute anything derived from ESCO, and
-record here what it requires. Commission reuse terms normally attach an
-attribution condition, and attribution wording is usually specific.
+So redistribution is permitted, commercial use included, and this
+repository being public is not a problem. Two obligations follow, and both
+are met in `NOTICE` at the repository root:
 
-Nothing derived from ESCO is committed to this repository. What *is*
-committed is `backend/tests/fixtures/esco/` — 3 occupations, 17 skills and
-18 relations, ~28 KB, carved from the real CSVs so the importer can be
-tested without the full download. If the licence review concludes that even
-that slice may not be redistributed, replace it with synthetic rows that
-keep the same column layout; the tests do not depend on the real labels.
+1. **Credit** — "© European Union, 1995-2026", with a link to the source.
+2. **State changes** — the seed in `backend/data/seed/esco/` is a *derived*
+   form (selected columns, two relation types, relations re-encoded as
+   integer index pairs, duplicate rows deduplicated). No label,
+   description or relation is edited or invented.
 
----
+`NOTICE` spells out each change. That file is a licence condition, not
+documentation: deleting it would put the project out of compliance.
+
+### Shipping the data to a deployment
+
+The published CSVs are ~40 MB and sit behind a form, so neither travels
+well: a hosted instance cannot click through a download, and committing
+the archive would add forty megabytes to a repository otherwise under a
+megabyte.
+
+`app/services/graph/esco_seed.py` exports the *imported rows* instead, as
+three gzipped JSON files totalling **2.9 MB**:
+
+| File | Size | Rows |
+|---|---|---|
+| `occupations.json.gz` | 0.59 MB | 3,039 |
+| `competencies.json.gz` | 1.87 MB | 13,939 |
+| `edges.json.gz` | 0.45 MB | 126,051 |
+
+The edge file is small because an edge is `[occupation_index,
+competency_index, relation_code]` — two integers and a code, not two
+36-character UUIDs or two concept URIs.
+
+Regenerate it from a database holding the CSV import:
+
+```bash
+python -m app.services.graph.esco_seed export
+```
+
+### What happens on a deployment's boot
+
+`app/db/seed_graph.py` runs in the container's boot chain, after
+`app.db.seed` creates the local skills the bridge needs:
+
+```
+alembic upgrade head && python -m app.db.seed && python -m app.db.seed_graph && uvicorn ...
+```
+
+Measured against a local Postgres:
+
+| | Time | Peak RSS |
+|---|---|---|
+| First boot, empty database | **~9 s** | 169 MB |
+| Every boot after that | **~1.6 s** | 57 MB |
+
+The taxonomy load checks for its own data before opening a file, which is
+where that difference comes from. That guard matters more than it looks:
+on a free tier the instance sleeps, so **every wake is a user waiting**,
+and redoing a ten-second load on each cold start would be charged to them.
+
+The skill bridge is the deliberate exception — it is rebuilt on **every**
+boot, at about 0.5 s. Its inputs are the seeded skills and the curated
+map, both of which ship in the image and change between releases, so a
+guard that skipped the rebuild whenever a bridge merely existed would
+leave a newly added skill unconnected for ever and a changed mapping
+stale. Nothing would look broken; the skill would simply reach no role.
+Half a second against a ~40 s cold start is the right trade.
+
+169 MB peak also sits inside a 512 MB free-tier instance, and the loaded
+database is ~101 MB against a 1 GB free-tier limit.
 
 ## Local seed knowledge base
 

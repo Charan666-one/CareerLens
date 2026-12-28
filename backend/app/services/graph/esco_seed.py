@@ -211,12 +211,15 @@ def load_seed(db: Session, directory: Path = SEED_DIR, force: bool = False) -> S
     com_ids = dict(db.query(Competency.external_id, Competency.id)
                    .filter(Competency.source == SOURCE))
 
-    # This source's own edges are rewritten rather than appended, matching
-    # the importer, so a reload updates in place instead of accumulating.
+    # This source's own edges are rewritten rather than appended, so a
+    # reload updates in place instead of accumulating. Scoped by
+    # evidence_ref and relation type exactly as esco_importer scopes its
+    # own reset: filtering on provenance alone would delete a second
+    # taxonomy's imported facts, and silently, since this source's counts
+    # would still come out right.
     db.query(GraphEdge).filter(
-        GraphEdge.src_kind == "occupation",
-        GraphEdge.dst_kind == "competency",
-        GraphEdge.provenance == "imported",
+        GraphEdge.evidence_ref == SOURCE,
+        GraphEdge.rel_type.in_(list(REL_CODES.values())),
     ).delete(synchronize_session=False)
 
     payload = []

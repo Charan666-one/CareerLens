@@ -196,13 +196,21 @@ Measured against a local Postgres:
 
 | | Time | Peak RSS |
 |---|---|---|
-| First boot, empty database | **~10.5 s** | 169 MB |
-| Every boot after that | **~1.2 s** | 57 MB |
+| First boot, empty database | **~9 s** | 169 MB |
+| Every boot after that | **~1.6 s** | 57 MB |
 
-Both steps check for their own data before opening a file, which is why
-the second number is what it is. That guard matters more than it looks: on
-a free tier the instance sleeps, so **every wake is a user waiting**, and a
-boot step that redid its work would be charged to them on each cold start.
+The taxonomy load checks for its own data before opening a file, which is
+where that difference comes from. That guard matters more than it looks:
+on a free tier the instance sleeps, so **every wake is a user waiting**,
+and redoing a ten-second load on each cold start would be charged to them.
+
+The skill bridge is the deliberate exception — it is rebuilt on **every**
+boot, at about 0.5 s. Its inputs are the seeded skills and the curated
+map, both of which ship in the image and change between releases, so a
+guard that skipped the rebuild whenever a bridge merely existed would
+leave a newly added skill unconnected for ever and a changed mapping
+stale. Nothing would look broken; the skill would simply reach no role.
+Half a second against a ~40 s cold start is the right trade.
 
 169 MB peak also sits inside a 512 MB free-tier instance, and the loaded
 database is ~101 MB against a 1 GB free-tier limit.

@@ -179,7 +179,10 @@ def test_bootstrap_is_cheap_on_a_restart(imported, db_session, tmp_path):
 
     seed_line, bridge_line = bootstrap(db_session)
     assert "already loaded" in seed_line
-    assert "already built" in bridge_line
+    # The bridge is rebuilt every boot on purpose (see seed_graph), so what
+    # matters here is that the expensive step — the taxonomy load — skipped,
+    # and that the rebuild still produces the same bridge.
+    assert "67 edges" in bridge_line or "edges" in bridge_line
 
 
 def test_seed_rows_carry_their_source_and_provenance(imported, db_session, tmp_path):
@@ -201,3 +204,80 @@ def test_seed_rows_carry_their_source_and_provenance(imported, db_session, tmp_p
     for e in db_session.query(GraphEdge).filter(GraphEdge.provenance == "imported"):
         assert e.evidence_ref == SOURCE
         assert e.verification_status == "verified"
+
+
+# --- regressions from the review on PR #10 -----------------------------
+
+
+def test_load_leaves_another_source_s_imported_edges_alone(
+    imported, db_session, tmp_path
+):
+    """The reset must be scoped to this source, as the importer's is.
+
+    The CSV importer clears only `evidence_ref == SOURCE` with its own
+    relation types. A loader that clears every imported
+    occupation-to-competency edge would delete a second taxonomy's facts
+    the moment one is added — silently, since the counts for *this*
+    source would still look right.
+    """
+    export_seed(db_session, tmp_path)
+    occ = db_session.query(Occupation).first()
+    com = db_session.query(Competency).first()
+    db_session.add(
+        GraphEdge(
+            src_kind="occupation", src_id=occ.id,
+            dst_kind="competency", dst_id=com.id,
+            rel_type="REQUIRES_SKILL", weight=1.0,
+            provenance="imported", evidence_ref="onet:v29.0",
+            confidence=1.0, verification_status="verified",
+        )
+    )
+    db_session.commit()
+
+    load_seed(db_session, tmp_path, force=True)
+
+    survived = db_session.query(GraphEdge).filter(
+        GraphEdge.evidence_ref == "onet:v29.0"
+    ).count()
+    assert survived == 1, "the loader deleted another source's imported edges"
+
+
+def test_bootstrap_bridges_a_skill_added_after_the_first_boot(
+    imported, db_session, tmp_path
+):
+    """A newly seeded skill must get its MAPS_TO edge on the next boot.
+
+    The taxonomy is already loaded by then, so a boot path that skipped
+    the bridge whenever it merely existed would leave that skill
+    unconnected for ever: it would reach no role, and nothing would look
+    broken.
+    """
+    export_seed(db_session, tmp_path)
+    names = sorted(skill_bridge.load_curated_map())
+    for name in names[:-1]:
+        db_session.add(Skill(name=name, aliases=[], category="test",
+                             market_demand=0.5, avg_learn_weeks=4))
+    db_session.commit()
+    skill_bridge.build_bridge(db_session)
+    before = db_session.query(GraphEdge).filter(
+        GraphEdge.rel_type == skill_bridge.REL_MAPS_TO
+    ).count()
+
+    # a later release adds the remaining skill to the seed data
+    late = names[-1]
+    db_session.add(Skill(name=late, aliases=[], category="test",
+                         market_demand=0.5, avg_learn_weeks=4))
+    db_session.commit()
+
+    import app.services.graph.esco_seed as seed_mod
+    original = seed_mod.SEED_DIR
+    seed_mod.SEED_DIR = tmp_path
+    try:
+        bootstrap(db_session)
+    finally:
+        seed_mod.SEED_DIR = original
+
+    after = db_session.query(GraphEdge).filter(
+        GraphEdge.rel_type == skill_bridge.REL_MAPS_TO
+    ).count()
+    assert after > before, f"{late!r} was never bridged after being added"

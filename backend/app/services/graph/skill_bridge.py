@@ -77,16 +77,6 @@ def _label_index(db: Session) -> dict[str, Competency]:
     return index
 
 
-def bridge_exists(db: Session) -> bool:
-    """Whether this database already holds the skill bridge.
-
-    Lets the boot path skip rebuilding it on a restart. Cheap by design:
-    building the bridge scans every competency label, which is wasted work
-    on an instance that was merely restarted.
-    """
-    return db.query(GraphEdge.id).filter(GraphEdge.rel_type == REL_MAPS_TO).first() is not None
-
-
 def build_bridge(db: Session) -> BridgeReport:
     """Write MAPS_TO edges from local skills to ESCO competencies.
 

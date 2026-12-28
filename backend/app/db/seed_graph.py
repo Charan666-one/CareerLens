@@ -27,12 +27,18 @@ def bootstrap(db: Session) -> tuple[str, str]:
     """
     seed_report = load_seed(db)
 
-    # The bridge is rebuilt whenever the taxonomy was just loaded. It is
-    # cheap, but not free, so it is skipped when the seed no-opped and the
-    # bridge already exists — a restart should not redo it.
-    if seed_report.skipped and skill_bridge.bridge_exists(db):
-        return str(seed_report), "bridge: already built, nothing to do"
-
+    # The bridge is rebuilt on every boot, deliberately, even though the
+    # taxonomy load is guarded. Its inputs are the seeded skills and the
+    # curated map, both of which ship in the image and change between
+    # releases: a guard that skipped the rebuild whenever a bridge merely
+    # existed would leave a newly added skill unconnected for ever, and a
+    # changed mapping stale, with nothing looking broken — the skill would
+    # simply reach no role.
+    #
+    # Measured at ~0.5s against the full taxonomy. That is real, but it is
+    # roughly one percent of the ~40s cold start a sleeping free-tier
+    # instance already costs, and it buys away a whole class of silent
+    # staleness.
     bridge_report = skill_bridge.build_bridge(db)
     return str(seed_report), str(bridge_report)
 

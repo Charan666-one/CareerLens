@@ -154,15 +154,34 @@ class NetworkXGraphRepository(GraphRepository):
                 provenance=e.provenance,
                 confidence=e.confidence if e.confidence is not None else 1.0,
                 verification_status=e.verification_status,
+                # The graph is undirected so discovery can walk from a
+                # candidate's competencies back to the occupations wanting
+                # them, but the relationship itself has a direction: an
+                # occupation REQUIRES_SKILL a competency, never the reverse.
+                # Keeping the stored endpoints here means a reverse
+                # traversal reports the edge as it is, rather than inverting
+                # the claim an explanation would go on to make.
+                stored_src=src,
+                stored_dst=dst,
             )
         return cls(g)
 
     # ------------------------------------------------------------- queries
 
     def _edge_view(self, u: NodeRef, v: NodeRef, data: dict) -> EdgeView:
+        """Build a view of the edge between u and v.
+
+        `u` and `v` are the order this edge was *traversed* in, which for an
+        undirected graph says nothing about the relationship's direction.
+        The view reports the stored direction where the loader recorded it,
+        so `REQUIRES_SKILL` always reads occupation → competency however the
+        caller arrived at it.
+        """
+        src = data.get("stored_src", u)
+        dst = data.get("stored_dst", v)
         return EdgeView(
-            src=u,
-            dst=v,
+            src=src,
+            dst=dst,
             rel_type=data["rel_type"],
             weight=data.get("weight", 1.0),
             provenance=data.get("provenance", "unknown"),
@@ -200,19 +219,26 @@ class NetworkXGraphRepository(GraphRepository):
         if src not in self._g or dst not in self._g:
             return []
         found: list[PathView] = []
+        # shortest_simple_paths is lazy: for two nodes that exist but are not
+        # connected it raises NetworkXNoPath on the first item pulled from it,
+        # not when it is called. The iteration has to sit inside the try, or
+        # a disconnected pair escapes as an exception instead of an empty
+        # result — and disconnected pairs are routine here, since the graph
+        # holds concepts no occupation in the dataset links to.
         try:
             walker = nx.shortest_simple_paths(self._paths_graph, src, dst, weight="cost")
+            for nodes in walker:
+                if len(nodes) - 1 > max_length:
+                    break
+                edges = tuple(
+                    self._best_edge(nodes[i], nodes[i + 1])
+                    for i in range(len(nodes) - 1)
+                )
+                found.append(PathView(nodes=tuple(nodes), edges=edges))
+                if len(found) >= limit:
+                    break
         except (nx.NetworkXNoPath, nx.NodeNotFound):
             return []
-        for nodes in walker:
-            if len(nodes) - 1 > max_length:
-                break
-            edges = tuple(
-                self._best_edge(nodes[i], nodes[i + 1]) for i in range(len(nodes) - 1)
-            )
-            found.append(PathView(nodes=tuple(nodes), edges=edges))
-            if len(found) >= limit:
-                break
         return found
 
     def reachable(

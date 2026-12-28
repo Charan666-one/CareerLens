@@ -202,3 +202,48 @@ def test_paths_are_traversable_and_carry_edge_metadata(imported):
         assert e.rel_type
         assert e.provenance == "imported"
         assert e.verification_status == "verified"
+
+
+def test_reverse_traversal_does_not_invert_the_relationship(imported):
+    """Walking competency-to-occupation must not claim the skill requires the role.
+
+    The graph is undirected so discovery can start from what a candidate
+    can do, which means most traversals arrive at an edge from its
+    destination end. Reporting the edge in traversal order inverted the
+    claim: `competency --REQUIRES_SKILL--> occupation`. An explanation
+    built on that reads backwards.
+    """
+    repo = NetworkXGraphRepository.from_db(imported)
+    edge = imported.query(GraphEdge).first()
+    occupation, competency = ("occupation", edge.src_id), ("competency", edge.dst_id)
+
+    forward = [e for e in repo.neighbours(occupation) if e.dst == competency]
+    reverse = [e for e in repo.neighbours(competency) if e.src == occupation]
+
+    assert forward, "edge not found traversing from the occupation"
+    assert reverse, "edge reported with inverted endpoints from the competency side"
+    assert reverse[0].src[0] == "occupation"
+    assert reverse[0].dst[0] == "competency"
+
+
+def test_disconnected_pair_returns_no_paths_instead_of_raising(imported):
+    """ESCO holds concepts no occupation in the dataset links to.
+
+    nx.shortest_simple_paths is lazy, so NetworkXNoPath surfaced on the
+    first item pulled from the generator rather than at the call — outside
+    the original try. A routine disconnected pair escaped as an exception.
+    """
+    orphan = Competency(
+        external_id="urn:test:unconnected-concept",
+        source="test",
+        preferred_label="concept no occupation requires",
+    )
+    imported.add(orphan)
+    imported.commit()
+
+    repo = NetworkXGraphRepository.from_db(imported)
+    connected = imported.query(GraphEdge).first()
+
+    assert repo.shortest_paths(
+        ("competency", connected.dst_id), ("competency", orphan.id)
+    ) == []

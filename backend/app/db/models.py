@@ -43,6 +43,11 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     target_role = Column(String)
     experience_years = Column(Integer, default=0)
+    #: Moderators approve user-submitted postings. Off for everyone by
+    #: default and not settable through any endpoint — it is granted in
+    #: the database deliberately, because a self-service route to
+    #: approving content is a self-service route to publishing it.
+    is_admin = Column(Boolean, nullable=False, server_default="false")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     profiles = relationship("CandidateProfile", back_populates="user")
 
@@ -349,6 +354,16 @@ class Opportunity(Base):
     #: it looks.
     verified_at = Column(DateTime(timezone=True), server_default=func.now())
     first_seen_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    #: approved | pending | rejected. Feed postings arrive approved —
+    #: they come from a source whose terms we accepted. Anything a user
+    #: submits waits for a moderator, and nothing pending is ever
+    #: searchable: an unreviewed submission is exactly the "fabricated
+    #: opportunity" this product must not show.
+    moderation_status = Column(String, nullable=False, server_default="approved",
+                               index=True)
+    submitted_by_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"))
+    moderation_note = Column(Text)
 
     #: Local skills found in the posting text, resolved through the same
     #: normalizer the resume stage uses, so an opportunity and a

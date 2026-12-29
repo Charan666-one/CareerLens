@@ -312,3 +312,92 @@ hosted embedding API this deployment does not have, and TF-IDF is the
 baseline the research evaluation compares against anyway. The weighting
 between the two arms is a stated choice, not a tuned result — there is
 no labelled relevance data here to tune against.
+
+---
+
+## Keeping opportunities fresh (Phase 7)
+
+The bar for this is narrow and worth stating plainly: **an expired
+posting disappears without anyone touching the database.** Before this,
+`expire_stale` existed, passed its own test, and was never called from
+anywhere — which is the same as not having it.
+
+### What runs, and when
+
+`app/services/opportunities/maintenance.py::run` does four things in one
+pass, in this order:
+
+1. **fetch / re-verify** each feed. A posting still listed gets a fresh
+   `verified_at`.
+2. **deduplicate** — collapse the same job reaching two feeds, keeping
+   the most recently verified copy.
+3. **expire by deadline** — drop anything past its own `expires_at`.
+4. **expire unseen** — drop anything no feed has listed for 30 days.
+
+The order is not arbitrary. Re-verification must come *before* expiry: a
+posting whose timestamp has aged is not dead if the feed still carries
+it, and expiring first would delete live jobs on every pass. There is a
+test for exactly that.
+
+A feed being down does not stop expiry. A stale table is the failure
+this job exists to prevent, so an outage must not also freeze the
+cleanup.
+
+### Where it is scheduled
+
+In-process, on a daemon thread: once about 30 seconds after boot, then
+hourly. Boot alone is not enough — the instance is kept awake most of
+the day by the keep-warm workflow, so it may not restart for days, and a
+dead listing would sit there until something happened to reboot it.
+
+The plan called for scheduled GitHub Actions. A thread was chosen
+instead because it needs no secret, no second service and no
+configuration from the owner. **If you would rather drive it from a
+scheduled Action**, the entry point is a module main:
+
+```bash
+python -m app.services.opportunities.maintenance          # respects fetch intervals
+python -m app.services.opportunities.maintenance --force  # ignores them; see below
+```
+
+Set `INGEST_ON_BOOT=false` to turn the in-process loop off first, so the
+two do not both fetch.
+
+### Adding a new source
+
+1. Write a fetcher in `sources.py` returning `RawPosting` objects.
+   `source_url` and `external_id` are required — a posting without a
+   link cannot lawfully be displayed, and is dropped rather than stored.
+2. Add it to `FETCHERS` and give it a line in `ATTRIBUTION`. Every card
+   shows that credit; both current feeds require it.
+3. **Read the feed's terms and record them in this file**, as the two
+   existing ones are. Rate limits belong in `MIN_FETCH_INTERVAL` or a
+   per-source equivalent, enforced in code rather than written down —
+   Remotive blocks excessive requests, and a retry loop would cost
+   access for everyone.
+4. Run `python -m app.services.opportunities.ingest <source> --force`
+   once and check that postings resolve into competencies. If
+   `competency_ids` comes back empty across the board, the normalizer is
+   not matching that feed's vocabulary and the postings will be stored
+   but never matched.
+
+### `--force` and why it exists
+
+`--force` skips the interval check, not the feeds' terms. Use it when
+adding a source or debugging, never on a schedule. The interval exists
+because Remotive asks for at most about four calls a day and blocks
+excessive requests; `feed_fetches` records every attempt, successful or
+not, so a failing feed cannot be retried in a loop.
+
+### Submissions
+
+A user can offer a posting at `POST /api/opportunities/submit`. It is
+stored `pending` and is **excluded from every search** until a moderator
+approves it — an unreviewed submission is indistinguishable from an
+invented one, which is the thing this product must never show. The
+filter lives in `_live()` alongside the expiry check, so a new caller
+cannot forget it.
+
+`is_admin` is granted in the database and by no endpoint. A
+self-service route to approving content is a self-service route to
+publishing it.

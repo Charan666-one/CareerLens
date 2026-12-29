@@ -300,6 +300,12 @@ class RecommendationFeature(Base):
     knowledge_total = Column(Integer, default=0)
     #: The competencies the suggestion rests on, for the explanation.
     shared_competency_ids = Column(ARRAY(UUID(as_uuid=True)), default=[])
+    #: Documented moves into this role at the time of the run. Stored
+    #: because it can be the reason a far-band suggestion appears at
+    #: all, and a rescued role that cannot say why it is there is
+    #: exactly the unexplained output this design rules out.
+    corroborating_transitions = Column(Integer, nullable=False,
+                                       server_default="0")
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 

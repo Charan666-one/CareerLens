@@ -118,7 +118,34 @@ def build_explanation(
     ]
 
     reasons: list[str] = []
-    if row.anchor_label:
+
+    # Observed evidence first, when there is any. It is the only thing
+    # here that is not inferred from the taxonomy, and on a far-band
+    # suggestion it can be the reason the role appears at all — the
+    # anchor rule would otherwise have dropped it. A rescued role that
+    # cannot say why it is there is the unexplained output this design
+    # exists to rule out.
+    corroborated = row.corroborating_transitions or 0
+    if corroborated:
+        people = "person has" if corroborated == 1 else "people have"
+        reasons.append(
+            f"{corroborated} {people} told us they made this move. That is "
+            f"contributed, not verified, and it is the only signal here that "
+            f"was observed rather than derived from the taxonomy."
+        )
+        if row.band == BAND_FAR and row.anchor_degree > ANCHOR_MAX_DEGREE:
+            reasons.append(
+                f"Nothing you hold is distinctive enough to link you to this "
+                f"role on its own — your rarest shared competency is wanted by "
+                f"{row.anchor_degree} occupations. It is shown because somebody "
+                f"has actually made the move, not because the overlap argues "
+                f"for it."
+            )
+
+    if row.anchor_label and not (
+        corroborated and row.band == BAND_FAR
+        and row.anchor_degree > ANCHOR_MAX_DEGREE
+    ):
         # The claim has to match the number. The anchor rule only gates
         # the far band, so a closely-related suggestion can legitimately
         # rest on a common competency — and saying it is "distinctive"

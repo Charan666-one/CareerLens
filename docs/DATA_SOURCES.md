@@ -459,8 +459,17 @@ moderator has now looked at what those reports asked them to look at.
 ### What it changes in discovery
 
 A documented move into a role is reported on that role's suggestion as
-`corroborating_transitions`. It is **not** folded into a score — the
-reader can see where it came from and weigh it.
+`corroborating_transitions`, persisted with the run and served in the
+API response. It is **not** folded into a score — the reader can see
+where it came from and weigh it. The explanation states it in words,
+and says plainly that it is contributed rather than verified.
+
+The first version computed the count and then dropped it: it was set on
+the in-memory suggestion while the response was built from stored rows
+that had no such column. A rescued far-band role therefore appeared
+with nothing to explain it — the exact unexplained output this design
+claims to rule out. Caught in review; a test now fails if the count
+stops reaching the response or the explanation stops mentioning it.
 
 It does change one decision. The far-band anchor rule drops a suggestion
 whose rarest shared competency is too common to mean anything, which is

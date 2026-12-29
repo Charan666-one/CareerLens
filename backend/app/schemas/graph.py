@@ -208,6 +208,7 @@ class SuggestionOut(BaseModel):
     anchor_degree: int
     shared_count: int
     shared_labels: list[str] = []
+    corroborating_transitions: int = 0
     knowledge_held: int = 0
     knowledge_total: int = 0
 

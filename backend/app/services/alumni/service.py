@@ -163,6 +163,37 @@ def journeys_into(db: Session, occupation_id: UUID, limit: int = 10) -> list[Jou
     return out
 
 
+def recent_journeys(db: Session, limit: int = 10) -> list[Journey]:
+    """The most recent documented moves, each appearing once.
+
+    Built from distinct transition rows. The first version iterated
+    transitions and asked for the newest journey into each destination,
+    so two moves into one role returned that same journey twice while
+    hiding the other.
+    """
+    titles = dict(db.query(Occupation.id, Occupation.preferred_label))
+    rows = (
+        usable_transitions(db)
+        .order_by(CareerTransition.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        Journey(
+            transition_id=row.id,
+            display_name=row.profile.display_name,
+            headline=row.profile.headline,
+            from_title=titles.get(row.from_occupation_id, "unknown role"),
+            to_title=titles.get(row.to_occupation_id, "unknown role"),
+            years_between=row.years_between,
+            note=row.note,
+            verification_status=row.verification_status,
+            provenance=row.provenance,
+        )
+        for row in rows
+    ]
+
+
 def report(db: Session, transition: CareerTransition) -> int:
     """Record a dispute and recount. Caller stores the TransitionReport."""
     transition.report_count = (transition.report_count or 0) + 1

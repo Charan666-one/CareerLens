@@ -438,3 +438,106 @@ def test_corroboration_does_not_inject_a_role_discovery_never_scored(
         s.occupation_id
         for s in (after.closely_related + after.adjacent + after.unexpected)
     }, "a contribution injected a role the candidate shares nothing with"
+
+
+def test_two_moves_into_one_role_both_appear_once(
+    client, graph, db_session, test_user, auth_headers
+):
+    """The unfiltered list must not repeat a journey or hide one.
+
+    Looping over transitions and asking for the newest journey into each
+    destination returned the same row once per transition sharing that
+    destination — so two moves into one role produced one journey twice,
+    with duplicate keys in the UI and the other move invisible.
+    """
+    occs = db_session.query(Occupation).limit(3).all()
+    profile = _consenting_profile(db_session, test_user)
+    a = _transition(db_session, profile, occs[0].id, occs[2].id, note="first")
+    b = _transition(db_session, profile, occs[1].id, occs[2].id, note="second")
+
+    body = client.get("/api/alumni/discover", headers=auth_headers).json()
+    ids = [j["transition_id"] for j in body["journeys"]]
+    assert len(ids) == len(set(ids)), f"a journey was repeated: {ids}"
+    assert {str(a.id), str(b.id)} == set(ids), "a documented move was hidden"
+
+
+def test_a_withdrawn_contributor_can_consent_again(
+    client, graph, db_session, auth_headers
+):
+    """Withdrawal was a dead end.
+
+    The row is kept deliberately, so every later attempt to create a
+    profile returned 409 — while the contribution route told withdrawn
+    people to restore a profile they had no way to restore.
+    """
+    first = client.post("/api/alumni/profile", headers=auth_headers, json={
+        "display_name": "A. Patel", "consent_to_share": True})
+    assert first.status_code == 201
+    assert client.delete("/api/alumni/profile",
+                         headers=auth_headers).status_code == 204
+
+    again = client.post("/api/alumni/profile", headers=auth_headers, json={
+        "display_name": "A. Patel", "consent_to_share": True})
+    assert again.status_code == 201, (
+        f"a withdrawn person could not come back: {again.json()}"
+    )
+    assert again.json()["consent_withdrawn_at"] is None
+    # Consenting again is a new act of consent, so it is moderated again.
+    assert again.json()["moderation_status"] == "pending"
+
+
+def test_consenting_again_still_requires_consent(
+    client, graph, auth_headers
+):
+    client.post("/api/alumni/profile", headers=auth_headers, json={
+        "display_name": "A", "consent_to_share": True})
+    client.delete("/api/alumni/profile", headers=auth_headers)
+    r = client.post("/api/alumni/profile", headers=auth_headers, json={
+        "display_name": "A", "consent_to_share": False})
+    assert r.status_code == 422
+
+
+def test_the_corroboration_count_reaches_the_reader(
+    client, db_session, candidate, test_user, auth_headers
+):
+    """It was computed, then dropped before anyone could see it.
+
+    The count was set on the in-memory suggestion and included in a
+    dict the API never serves, while the response was built from stored
+    rows that had no such column. So a rescued far-band role appeared
+    with nothing to explain it — the exact unexplained output the
+    design claims to rule out, and the code comment asserting otherwise
+    was simply false.
+    """
+    before = client.post("/api/discovery", headers=auth_headers).json()
+    flat = (before["closely_related"] + before["adjacent"]
+            + before["unexpected"])
+    assert flat, "no suggestions to corroborate"
+    assert all(s["corroborating_transitions"] == 0 for s in flat)
+
+    target = flat[0]
+    other = db_session.query(Occupation).filter(
+        Occupation.id != target["occupation_id"]).first()
+    profile = _consenting_profile(db_session, test_user)
+    _transition(db_session, profile, other.id, target["occupation_id"])
+
+    after = client.post("/api/discovery", headers=auth_headers).json()
+    match = [
+        s
+        for s in (after["closely_related"] + after["adjacent"]
+                  + after["unexpected"])
+        if s["occupation_id"] == target["occupation_id"]
+    ]
+    assert match and match[0]["corroborating_transitions"] == 1, (
+        "the corroboration count never reached the API response"
+    )
+
+    # And the explanation says so in words.
+    expl = client.get(f"/api/discovery/{match[0]['id']}/explain",
+                      headers=auth_headers)
+    assert expl.status_code == 200
+    reasons = " ".join(expl.json()["reasons"]).lower()
+    assert "made this move" in reasons, (
+        f"the explanation omitted the observed evidence: {reasons[:300]}"
+    )
+    assert "not verified" in reasons, "contributed evidence read as checked"

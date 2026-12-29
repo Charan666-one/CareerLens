@@ -73,11 +73,31 @@ def create_profile(
                 "message": "A profile is only created with your explicit consent.",
             },
         )
-    if db.query(AlumniProfile).filter(AlumniProfile.user_id == user.id).first():
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={"error": "already_exists", "message": "You already have one."},
-        )
+    existing = (
+        db.query(AlumniProfile).filter(AlumniProfile.user_id == user.id).first()
+    )
+    if existing is not None:
+        if existing.consent_withdrawn_at is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": "already_exists",
+                        "message": "You already have one."},
+            )
+        # Withdrawal keeps the row, so without this a withdrawn person
+        # could never come back: every later attempt returned 409 and
+        # the contribution route told them to restore a profile they had
+        # no way to restore. Consenting again is a new act of consent,
+        # so it is dated afresh and goes back through moderation.
+        existing.consent_withdrawn_at = None
+        existing.consent_given_at = datetime.now(timezone.utc)
+        existing.moderation_status = "pending"
+        existing.display_name = body.display_name.strip()
+        existing.headline = body.headline
+        existing.university = body.university
+        existing.graduation_year = body.graduation_year
+        db.commit()
+        db.refresh(existing)
+        return existing
 
     profile = AlumniProfile(
         id=uuid4(), user_id=user.id,
@@ -127,7 +147,7 @@ def contribute_transition(
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "consent_withdrawn",
-                "message": "Restore your profile before contributing.",
+                "message": "Consent again at POST /api/alumni/profile to contribute.",
             },
         )
     if body.from_occupation_id == body.to_occupation_id:
@@ -186,13 +206,12 @@ def discover_alumni(
     if occupation_id is not None:
         journeys = alumni.journeys_into(db, occupation_id, limit=limit)
     else:
-        journeys = [
-            j
-            for row in alumni.usable_transitions(db)
-            .order_by(CareerTransition.created_at.desc())
-            .limit(limit)
-            for j in alumni.journeys_into(db, row.to_occupation_id, limit=1)
-        ]
+        # Built from distinct transition rows. Looping over transitions
+        # and asking for the newest journey into each destination
+        # returned the same row once per transition sharing it, so the
+        # response repeated a journey, hid the others, and gave the UI
+        # duplicate keys.
+        journeys = alumni.recent_journeys(db, limit=limit)
 
     message = None
     if not journeys:

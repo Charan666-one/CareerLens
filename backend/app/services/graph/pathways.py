@@ -136,12 +136,22 @@ class PathwayResult:
 
 
 def _knowledge_by_role(db: Session) -> dict[UUID, set[UUID]]:
+    """Essential knowledge per occupation — what a role actually requires.
+
+    Essential only, matching what the role panel counts. Including
+    optional links as well is not a rounding difference on this data:
+    artificial intelligence engineer has 19 essential knowledge areas
+    and 64 once optional ones are added, database designer 11 against
+    78. Counting both made the same role two different sizes on two
+    screens, and inflated every route several-fold.
+    """
     kinds = dict(db.query(Competency.id, Competency.concept_kind))
     out: dict[UUID, set[UUID]] = defaultdict(set)
     for src, dst in db.query(GraphEdge.src_id, GraphEdge.dst_id).filter(
         GraphEdge.src_kind == "occupation",
         GraphEdge.dst_kind == "competency",
         GraphEdge.provenance == "imported",
+        GraphEdge.rel_type == "REQUIRES_SKILL",
     ):
         if kinds.get(dst) == "knowledge":
             out[src].add(dst)
@@ -153,10 +163,11 @@ def _all_competencies(
 ) -> dict[UUID, set[UUID]]:
     """Every competency per occupation, knowledge and activity alike.
 
-    Resemblance is measured over the whole profile: two roles doing the
-    same work share their activities too, and judging similarity on
-    knowledge alone would compare their reading lists rather than their
-    jobs.
+    Resemblance is measured over the whole profile — essential and
+    optional, knowledge and activity. Two roles doing the same work
+    share their activities too, and an optional link still says
+    something about what a job involves. That is a different question
+    from "what must I learn", which counts essentials only.
     """
     out: dict[UUID, set[UUID]] = defaultdict(set)
     query = db.query(GraphEdge.src_id, GraphEdge.dst_id).filter(

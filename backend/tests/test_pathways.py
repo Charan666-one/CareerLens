@@ -241,3 +241,33 @@ def test_pathway_endpoints_require_auth(client, candidate, db_session):
     assert client.get(f"/api/pathways?target_id={occ.id}").status_code in (401, 403)
     assert client.post("/api/pathways/simulate", json={
         "target_id": str(occ.id)}).status_code in (401, 403)
+
+
+def test_gaps_count_required_knowledge_only(candidate, db_session):
+    """The same role must not have two different sizes.
+
+    Gaps were counted over every imported knowledge link, essential and
+    optional alike, while the role panel counts essentials. On the real
+    taxonomy that is not a rounding difference: artificial intelligence
+    engineer has 19 essential knowledge areas and 64 including optional
+    ones, database designer 11 against 78. A user comparing the two
+    screens saw contradictory numbers, and every route looked several
+    times more daunting than it is.
+    """
+    occ = _target(db_session)
+    held = candidate_competencies(db_session, candidate.node_id)
+    result = pathways.build_pathways(db_session, held, occ.id, limit=5)
+
+    kinds = dict(db_session.query(Competency.id, Competency.concept_kind))
+    essential = {
+        d
+        for (d, rel) in db_session.query(GraphEdge.dst_id, GraphEdge.rel_type).filter(
+            GraphEdge.src_kind == "occupation", GraphEdge.src_id == occ.id,
+            GraphEdge.dst_kind == "competency", GraphEdge.provenance == "imported")
+        if rel == "REQUIRES_SKILL" and kinds.get(d) == "knowledge"
+    }
+    expected = len(essential - held)
+    assert len(result.direct_missing) == expected, (
+        f"pathways reported {len(result.direct_missing)} gaps where the role's "
+        f"essential knowledge implies {expected}"
+    )

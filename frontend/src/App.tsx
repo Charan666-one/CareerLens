@@ -11,6 +11,7 @@ import Discovery from "@/pages/Discovery"
 import Multiverse from "@/pages/Multiverse"
 import Opportunities from "@/pages/Opportunities"
 import Pathways from "@/pages/Pathways"
+import Alumni from './pages/Alumni'
 import Roles from "@/pages/Roles"
 import GuestOnlyRoute from "@/routes/GuestOnlyRoute"
 import ProtectedRoute from "@/routes/ProtectedRoute"
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/discovery" element={<Discovery />} />
           <Route path="/opportunities" element={<Opportunities />} />
           <Route path="/pathways" element={<Pathways />} />
+          <Route path="/alumni" element={<Alumni />} />
         </Route>
       </Route>
 

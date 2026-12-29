@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { to: "/multiverse", label: "Multiverse" },
   { to: "/discovery", label: "Discovery" },
   { to: "/opportunities", label: "Openings" },
+  { to: "/alumni", label: "Journeys" },
   { to: "/pathways", label: "Pathways" },
 ]
 

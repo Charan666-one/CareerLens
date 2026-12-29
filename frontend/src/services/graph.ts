@@ -174,6 +174,8 @@ export interface Suggestion {
 
 export interface DiscoveryResult {
   run_id: string
+  /** Ranked from a position built before the current resume. */
+  stale: boolean
   closely_related: Suggestion[]
   adjacent: Suggestion[]
   unexpected: Suggestion[]

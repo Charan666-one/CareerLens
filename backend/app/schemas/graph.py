@@ -213,6 +213,11 @@ class SuggestionOut(BaseModel):
 
 class DiscoveryResponse(BaseModel):
     run_id: UUID
+    #: The profile has changed since the candidate node was built, so
+    #: these suggestions were ranked from an older resume. Third surface
+    #: to need this — the roles page and the map came before it — and the
+    #: worst place to omit it, since this one ranks a whole career.
+    stale: bool = False
     closely_related: list[SuggestionOut] = []
     adjacent: list[SuggestionOut] = []
     unexpected: list[SuggestionOut] = []

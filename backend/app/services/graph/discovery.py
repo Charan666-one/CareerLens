@@ -125,6 +125,12 @@ class DiscoveryResult:
     adjacent: list[Suggestion] = field(default_factory=list)
     unexpected: list[Suggestion] = field(default_factory=list)
     #: Cross-field roles rejected for resting only on common competencies.
+    #: Counted over every scored role, not only those reached before the
+    #: bands filled: the number is presented to the user as how many were
+    #: set aside, so it has to describe the data rather than the page
+    #: size. Classification used to stop once all three bands were full,
+    #: which reported 0 at per_band=2 and 21 at per_band=5 for the same
+    #: profile — and 0 reads as "nothing was filtered".
     dropped_unanchored: int = 0
     considered: int = 0
 
@@ -236,7 +242,7 @@ def discover(
             BAND_FAR: result.unexpected,
         }[band]
         if len(bucket) >= per_band:
-            continue
+            continue  # already enough to show; the counts above still stand
 
         knowledge = [c for c in roles[role_id] if kinds.get(c) == "knowledge"]
         knowledge_held = [c for c in knowledge if c in held]
@@ -260,10 +266,4 @@ def discover(
                 knowledge_total=len(knowledge),
             )
         )
-        if all(
-            len(b) >= per_band
-            for b in (result.closely_related, result.adjacent, result.unexpected)
-        ):
-            break
-
     return result

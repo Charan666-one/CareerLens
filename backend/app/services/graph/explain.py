@@ -1,5 +1,13 @@
 """Turn a stored suggestion back into an account of why it appeared.
 
+A note on wording. ESCO marks each occupation-competency link as
+essential or optional, and the degree behind these numbers counts both —
+2,097 competencies in v1.2.1 are only ever *preferred*, never required.
+So the text says a competency is "wanted by" or "asked for by" N
+occupations, never "required by" them. The looser verb is the accurate
+one, and the stronger one would be a claim the reader cannot check
+without counting.
+
 Everything here is assembled from the persisted features and the real
 graph edges behind them. Nothing is generated: if a sentence claims the
 candidate shares a competency, there is a `HAS_COMPETENCY` edge and a
@@ -120,26 +128,26 @@ def build_explanation(
             reasons.append(
                 f"You hold {row.anchor_label}, which only {row.anchor_degree} "
                 f"occupation{'s' if row.anchor_degree != 1 else ''} in the whole "
-                f"taxonomy require. That is the strongest single link to this role."
+                f"taxonomy ask for. That is the strongest single link to this role."
             )
         elif row.anchor_degree <= ANCHOR_MAX_DEGREE:
             reasons.append(
-                f"You hold {row.anchor_label}, required by {row.anchor_degree} "
+                f"You hold {row.anchor_label}, wanted by {row.anchor_degree} "
                 f"occupations — uncommon enough to point at this role specifically "
                 f"rather than at the labour market in general."
             )
         else:
             reasons.append(
                 f"Your rarest link here is {row.anchor_label}, which "
-                f"{row.anchor_degree} occupations require. That is common enough "
+                f"{row.anchor_degree} occupations want. That is common enough "
                 f"that it says little on its own — this suggestion rests on the "
                 f"combination of what you share, and on how much of the role's "
                 f"work resembles the roles you already match."
             )
     if row.shared_count > 1:
         reasons.append(
-            f"In total you share {row.shared_count} of this role's required "
-            f"competencies."
+            f"In total you share {row.shared_count} of the competencies this "
+            f"role asks for."
         )
     reasons.append(_why_band(row))
 

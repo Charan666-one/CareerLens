@@ -247,6 +247,10 @@ def run_discovery(
         )
 
     result = discovery.discover(db, node.id, per_band=per_band)
+    # Suggestions ranked from a position built before the current resume
+    # are still returned — refusing would be worse — but the caller is
+    # told, so the view can say so rather than presenting them as current.
+    stale = profile_is_newer_than_node(db, user.id)
     run_id = uuid4()
 
     rows: list[RecommendationFeature] = []
@@ -292,6 +296,7 @@ def run_discovery(
 
     return DiscoveryResponse(
         run_id=run_id,
+        stale=stale,
         closely_related=out[discovery.BAND_CLOSE],
         adjacent=out[discovery.BAND_ADJACENT],
         unexpected=out[discovery.BAND_FAR],

@@ -302,3 +302,171 @@ def test_explanation_does_not_call_a_common_competency_distinctive(
                 f"{s['title']!r} anchors on a competency wanted by "
                 f"{s['anchor_degree']} roles but the explanation calls it distinctive"
             )
+
+
+# --- regressions from the review on PR #13 -----------------------------
+
+
+def _add_noise_roles(db, held, common_competency, n=14):
+    """Roles reachable only through a competency most roles want.
+
+    The fixture has three occupations, so the conditions this suite needs
+    — bands filling while unanchored roles remain, and an anchor in the
+    middle of the degree range — cannot occur in it. They are built here
+    rather than left untested: both bugs were measured on the full
+    taxonomy and would pass unnoticed against the fixture alone.
+    """
+    made = []
+    for i in range(n):
+        o = Occupation(external_id=f"urn:test:noise:{i}", source="test",
+                       preferred_label=f"noise role {i}", alt_labels=[],
+                       isco_group="9990")
+        db.add(o); db.flush()
+        for c in list(held)[:2]:
+            db.add(GraphEdge(
+                src_kind="occupation", src_id=o.id, dst_kind="competency",
+                dst_id=c, rel_type="REQUIRES_SKILL", weight=1.0,
+                provenance="imported", evidence_ref="test", confidence=1.0,
+                verification_status="verified"))
+        # Unrelated competencies of its own, so the role sits far from the
+        # candidate's core in competency space. Without these it overlaps
+        # the core perfectly and lands in the near band, never reaching
+        # the anchor rule this is meant to exercise.
+        for j in range(10):
+            own = Competency(
+                external_id=f"urn:test:own:{i}:{j}", source="test",
+                preferred_label=f"own competency {i}-{j}", alt_labels=[],
+                concept_kind="knowledge")
+            db.add(own); db.flush()
+            db.add(GraphEdge(
+                src_kind="occupation", src_id=o.id, dst_kind="competency",
+                dst_id=own.id, rel_type="REQUIRES_SKILL", weight=1.0,
+                provenance="imported", evidence_ref="test", confidence=1.0,
+                verification_status="verified"))
+        made.append(o.id)
+    # Make *both* shared competencies common, so the noise roles have no
+    # distinctive link at all and must be rejected. Bulking only one left
+    # them anchored on the other at degree 9 — comfortably inside the
+    # threshold — and nothing was dropped.
+    for idx, c in enumerate(list(held)[:2]):
+        for i in range(25):
+            o = Occupation(
+                external_id=f"urn:test:bulk:{idx}:{i}", source="test",
+                preferred_label=f"bulk {idx}-{i}", alt_labels=[],
+                isco_group="9991")
+            db.add(o); db.flush()
+            db.add(GraphEdge(
+                src_kind="occupation", src_id=o.id, dst_kind="competency",
+                dst_id=c, rel_type="REQUIRES_SKILL", weight=1.0,
+                provenance="imported", evidence_ref="test", confidence=1.0,
+                verification_status="verified"))
+    db.commit()
+    return made
+
+
+def test_dropped_count_does_not_depend_on_how_many_are_shown(
+    candidate, db_session
+):
+    """The count must describe the data, not the page size.
+
+    Classification stopped once every band was full, so roles rejected
+    later were never counted. Measured on the full taxonomy the same
+    profile reported 0 set aside at per_band=2 and 21 at per_band=5 —
+    and 0 reads as "nothing was filtered", the opposite of the truth.
+    """
+    held = discovery.candidate_competencies(db_session, candidate.node_id)
+    assert len(held) >= 2
+    _add_noise_roles(db_session, held, list(held)[0], n=8)
+    reset_cache()
+
+    dropped = {}
+    considered = {}
+    for pb in (1, 2, 5, 25):
+        r = discovery.discover(db_session, candidate.node_id, per_band=pb)
+        dropped[pb] = r.dropped_unanchored
+        considered[pb] = r.considered
+    assert max(dropped.values()) > 0, "test did not create anything to drop"
+    assert len(set(dropped.values())) == 1, (
+        f"dropped_unanchored varies with per_band: {dropped}"
+    )
+    assert len(set(considered.values())) == 1, considered
+
+
+def test_explanation_says_wanted_not_required(
+    client, candidate, db_session, auth_headers
+):
+    """ESCO marks a relation essential or optional, and degree counts both.
+
+    2,097 competencies in v1.2.1 are only ever *preferred*, never
+    required, so "required by N occupations" is simply false for them.
+    The mid-range anchor that triggers that wording is constructed here,
+    because the fixture's anchors are all rare enough to take a
+    different branch.
+    """
+    held = list(discovery.candidate_competencies(db_session, candidate.node_id))
+    assert held
+    target = held[0]
+
+    def bulk(competency, n, rel):
+        for i in range(n):
+            o = Occupation(
+                external_id=f"urn:test:{rel}:{competency}:{i}", source="test",
+                preferred_label=f"filler {rel} {i}", alt_labels=[],
+                isco_group="9992")
+            db_session.add(o); db_session.flush()
+            db_session.add(GraphEdge(
+                src_kind="occupation", src_id=o.id, dst_kind="competency",
+                dst_id=competency, rel_type=rel, weight=0.5,
+                provenance="imported", evidence_ref="test", confidence=1.0,
+                verification_status="verified"))
+
+    # Make every other held competency common, so `target` is reliably the
+    # rarest shared one and therefore the anchor...
+    for c in held[1:]:
+        bulk(c, 30, "REQUIRES_SKILL")
+    # ...and push `target` into the 3..20 band using only PREFERS links,
+    # so any claim that it is "required" is demonstrably wrong.
+    bulk(target, 6, "PREFERS_SKILL")
+    db_session.commit()
+    reset_cache()
+
+    r = client.post("/api/discovery?per_band=5", headers=auth_headers)
+    all_s = sum((r.json()[b] for b in
+                 ("closely_related", "adjacent", "unexpected")), [])
+    assert all_s, "no suggestions to inspect"
+    seen_midrange = False
+    for s in all_s:
+        if 2 < s["anchor_degree"] <= discovery.ANCHOR_MAX_DEGREE:
+            seen_midrange = True
+        body = client.get(
+            f"/api/discovery/{s['id']}/explain", headers=auth_headers
+        ).json()
+        text = " ".join(body["reasons"]).lower()
+        assert "required by" not in text, (
+            f"{s['title']!r}: explanation claims competencies are required when "
+            f"the count includes occupations that merely prefer them"
+        )
+    assert seen_midrange, "test did not exercise the mid-range anchor wording"
+
+
+def test_discovery_reports_a_stale_candidate_position(
+    client, candidate, db_session, test_user, auth_headers
+):
+    """Suggestions built from an outdated resume must say so.
+
+    The same omission has now appeared on three surfaces: the roles page
+    honoured `stale`, the map did not, and discovery did not either.
+    Ranking a user's whole career on edges from a previous resume without
+    saying so is the worst of the three.
+    """
+    from datetime import datetime, timezone
+
+    state = db_session.query(AnalysisState).filter(
+        AnalysisState.user_id == test_user.id
+    ).first()
+    state.profile_updated_at = datetime.now(timezone.utc)
+    db_session.commit()
+
+    r = client.post("/api/discovery", headers=auth_headers)
+    assert r.status_code == 200
+    assert r.json()["stale"] is True, "discovery did not report the stale position"

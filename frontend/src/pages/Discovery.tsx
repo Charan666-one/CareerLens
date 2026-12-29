@@ -153,6 +153,16 @@ export default function Discovery() {
         </p>
       </header>
 
+      {result?.stale && (
+        <Card className="p-4" accent="warn">
+          <p className="text-[0.9rem]">
+            Your profile has changed since your graph position was built, so these
+            suggestions were ranked from your previous resume. Rebuild it on the
+            Multiverse to re-rank them.
+          </p>
+        </Card>
+      )}
+
       {note && (
         <Card className="p-4" accent="warn">
           <p className="text-[0.9rem]">{note}</p>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import ParallaxHero from "@/components/motion/ParallaxHero"
+import { useReveal } from "@/components/motion/useReveal"
 import { useNavigate } from "react-router-dom"
 import MultiverseCanvas, { type CanvasHandle } from "@/components/graph/MultiverseCanvas"
 import MultiverseLegend from "@/components/graph/MultiverseLegend"
@@ -114,22 +116,15 @@ export default function Multiverse() {
       return next
     })
 
+  useReveal()
+
   return (
-    <div className="flex flex-col gap-5">
-      <header>
-        <span className="block text-[0.7rem] tracking-[0.14em] uppercase text-brass-strong mb-1.5">
-          Career multiverse
-        </span>
-        <h1 className="font-display text-[1.7rem] text-balance mb-2">
-          How your skills connect to the world of work
-        </h1>
-        <p className="text-[0.92rem] text-text-dim max-w-[64ch]">
-          One connected map over 3,039 occupations and 13,939 competencies. It opens on
-          your own position and grows only where you ask it to — double-click a node to
-          expand it. Every line is a real relation from the taxonomy or a mapping of
-          ours, and the two are drawn differently.
-        </p>
-      </header>
+    <div className="-mx-5 -mt-10 sm:-mx-8">
+      <ParallaxHero eyebrow="Career multiverse" title="How your skills connect to the world of work">
+        One connected map over 3,039 occupations and 13,939 competencies. It opens on your own position and grows only where you ask it to — double-click a node to expand it. Every line is a real relation from the taxonomy or a mapping of ours, and the two are drawn differently.
+      </ParallaxHero>
+
+      <div className="reveal-group mx-auto max-w-6xl px-5 py-10 sm:px-8 flex flex-col gap-5">
 
       <div className="flex flex-wrap items-center gap-3">
         <input
@@ -250,6 +245,7 @@ export default function Multiverse() {
           onExpand={(n) => expand(n)}
           onOpenRole={(id) => navigate(`/roles?open=${id}`)}
         />
+      </div>
       </div>
     </div>
   )

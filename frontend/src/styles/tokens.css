@@ -1,28 +1,76 @@
+/* CareerLens palette.
+ *
+ * Four colours, used in the proportion the source swatch gave them:
+ *
+ *   #157A7A  teal        41%   the dominant chromatic mass
+ *   #0B4352  deep teal   26%   raised surfaces and panels
+ *   #0F1C38  navy        18%   structure — the canvas and the chrome
+ *   #FA932C  orange      15%   the accent, spent sparingly
+ *
+ * The ratio is honoured by role rather than by pixel count, because the
+ * measurements decide what each colour can actually do. Teal reaches
+ * only 3.29:1 against the navy canvas — fine for a fill, a rule or a
+ * large number, not for body text. So teal carries the weight as
+ * surface and ornament, which is where 41% belongs in an interface,
+ * and orange at 7.46:1 does the work that needs to be read.
+ *
+ * Light is derived from the same four hues rather than invented: the
+ * teal and the orange are darkened until they clear 4.5:1 on a
+ * teal-tinted white, so the identity survives the switch.
+ *
+ * Token names are unchanged from the previous palette on purpose. Every
+ * page picks the new colours up without being touched, which is both
+ * less churn and less risk than renaming across forty files.
+ */
+
 :root {
-  --ink: #12191a;
-  --ink-raised: #1a2325;
-  --ink-line: #2c3739;
-  --ink-text: #e9e5da;
-  --ink-text-dim: #9aa5a3;
+  /* --- chrome: the dark bar at the top, in both schemes --- */
+  --ink: #0a1a2f;
+  /* Channel form too, so `bg-ink/80` is a real colour. Without it the
+   * opacity modifier produces an invalid value and the element renders
+   * transparent — which looked fine on the dark canvas and left the
+   * light scheme with white nav text on a white bar. */
+  --ink-rgb: 10 26 47;
+  --ink-raised: #0b4352;
+  --ink-line: #1b4a55;
+  --ink-text: #ede9e0;
+  --ink-text-dim: #93afb0;
 
-  --stone: #eceee9;
+  /* --- the palette, raw, for fills and ornament --- */
+  --teal: #157a7a;
+  --teal-deep: #0b4352;
+  --navy: #0f1c38;
+  --orange: #fa932c;
+  --teal-rgb: 21 122 122;
+  --teal-deep-rgb: 11 67 82;
+  --navy-rgb: 15 28 56;
+
+  /* --- light scheme: same hues, darkened until they are readable --- */
+  --stone: #eef3f2;
   --stone-raised: #ffffff;
-  --stone-line: #d9d9d0;
-  --text: #1d2523;
-  --text-dim: #5b625d;
+  --stone-line: #d4e0de;
+  --text: #0f1c38;
+  --text-dim: #4a5a6b;
 
-  --brass: #b8863f;
-  --brass-rgb: 184 134 63;
-  --brass-strong: #8f6529;
+  /* Orange is the accent everywhere. On light it has to be taken down
+   * to clear 4.5:1 — #FA932C sits at 2.02:1 on this canvas, which is
+   * decoration, not text. */
+  --brass: #9c5407;
+  --brass-rgb: 156 84 7;
+  --brass-strong: #7d4205;
 
-  --good: #4f7d6a;
-  --good-rgb: 79 125 106;
+  --good: #0e5f5e;
+  --good-rgb: 14 95 94;
 
-  --warn: #a8503f;
-  --warn-rgb: 168 80 63;
+  /* No red in the source palette. This one is pulled toward its orange
+   * so a warning reads as part of the same family rather than an
+   * import from somewhere else. */
+  --warn: #b2452c;
+  --warn-rgb: 178 69 44;
 
-  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --display: "Jersey 15", "Courier New", monospace;
+  --serif: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif;
+  --body: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   color-scheme: light;
@@ -30,11 +78,25 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --stone: #14181a;
-    --stone-raised: #1b2022;
-    --stone-line: #2b3234;
-    --text: #e6e2d6;
-    --text-dim: #9a9d97;
+    --stone: #0f1c38;
+    --stone-raised: #13273f;
+    --stone-line: #1e3a4a;
+    --text: #ede9e0;
+    --text-dim: #9fb3b2;
+
+    /* Full strength here: 7.46:1 on the navy canvas. */
+    --brass: #fa932c;
+    --brass-rgb: 250 147 44;
+    --brass-strong: #ffb05c;
+
+    /* Lifted off the source teal, which is only 3.29:1 on this canvas
+     * and would fail as text. */
+    --good: #2fa39c;
+    --good-rgb: 47 163 156;
+
+    --warn: #e8705a;
+    --warn-rgb: 232 112 90;
+
     color-scheme: dark;
   }
 }

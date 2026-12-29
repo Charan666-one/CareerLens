@@ -4,7 +4,103 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  background: var(--stone);
-  color: var(--text);
+@layer base {
+  html {
+    /* The in-page anchors and the "back to top" affordance should glide
+     * rather than jump — but never for somebody who has asked the
+     * system for less motion. */
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    background: var(--stone);
+    color: var(--text);
+    font-family: var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Jersey 15 is a pixel face. Two things it needs that a normal
+   * heading font does not: a little tracking, because the glyphs are
+   * built on a tight grid and set solid they read as a block; and a
+   * floor on size, because below about 18px the pixels stop resolving
+   * into letters. Every heading utility below respects both. */
+  .h-hero,
+  .h-page,
+  .h-section,
+  .h-card {
+    font-family: var(--display);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+  }
+
+  .h-hero {
+    font-size: clamp(2.75rem, 7vw, 5rem);
+    letter-spacing: 0.015em;
+  }
+  .h-page {
+    font-size: clamp(2rem, 4vw, 2.85rem);
+  }
+  .h-section {
+    font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+  }
+  .h-card {
+    font-size: 1.2rem;
+  }
+
+  /* Playfair carries anything long enough to read as a sentence. Its
+   * hairlines thin out badly under 15px, so the floor is deliberate. */
+  .prose-serif {
+    font-family: var(--serif);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+}
+
+@layer components {
+  /* The accent is the scarcest colour in the palette, so the one rule
+   * that spends it is written once. */
+  .rule-accent {
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--brass-rgb)) 0%,
+      rgb(var(--teal-rgb)) 55%,
+      transparent 100%
+    );
+  }
+}
+
+/* Sections revealed on scroll start shifted and transparent, and are
+ * released by the observer in `useReveal`. Anybody who has asked for
+ * reduced motion gets them already in place — never a blank page
+ * waiting on an animation that will not run. */
+.reveal,
+.reveal-group > * {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible,
+.reveal-group > .is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal.is-visible,
+  .reveal-group > *,
+  .reveal-group > .is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

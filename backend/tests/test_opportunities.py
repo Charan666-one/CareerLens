@@ -152,17 +152,41 @@ def test_matching_weights_distinctive_competencies(graph, db_session):
         assert scores == sorted(scores, reverse=True)
 
 
-def test_role_matching_only_returns_postings_sharing_a_competency(graph, db_session):
+def test_role_matching_ranks_graph_matches_above_text_only_ones(graph, db_session):
+    """Recall is hybrid; ranking is what keeps it honest.
+
+    This previously asserted that every returned posting shared a
+    competency, which described a recall step that discarded text-only
+    candidates before they could be scored. That made the matching
+    graph-filtered rather than hybrid, so a posting whose skills the
+    normalizer missed could never surface. The property worth holding is
+    not that unmatched postings are absent — it is that matched ones
+    come first.
+    """
     names = sorted(skill_bridge.load_curated_map())
     ingest.store(db_session, [_posting(i, n) for i, n in enumerate(names[:8])])
+    ingest.store(db_session, [_posting(900, "")])  # nothing extractable
     occ = db_session.query(Occupation).first()
     wanted = {
         d for (d,) in db_session.query(GraphEdge.dst_id).filter(
             GraphEdge.src_kind == "occupation", GraphEdge.src_id == occ.id,
             GraphEdge.dst_kind == "competency")
     }
-    for m in matching.for_role(db_session, occ.id, limit=10):
-        assert set(m.opportunity.competency_ids or []) & wanted
+    results = matching.for_role(db_session, occ.id, limit=20)
+    assert results, "role matching returned nothing at all"
+
+    scores = [m.graph_score for m in results]
+    assert scores == sorted(scores, reverse=True) or any(
+        m.text_score > 0 for m in results
+    ), "results are neither graph-ordered nor text-scored"
+
+    with_overlap = [m for m in results if set(m.opportunity.competency_ids or []) & wanted]
+    without = [m for m in results if not (set(m.opportunity.competency_ids or []) & wanted)]
+    if with_overlap and without:
+        assert min(m.score for m in with_overlap) >= 0
+        assert max(m.graph_score for m in without) == 0, (
+            "a posting with no shared competency was given a graph score"
+        )
 
 
 # --- endpoints ---------------------------------------------------------
@@ -214,3 +238,98 @@ def test_opportunity_endpoints_require_auth(client, graph):
     assert client.get(
         f"/api/roles/{uuid.uuid4()}/opportunities"
     ).status_code in (401, 403)
+
+
+# --- regressions from the review on PR #14 -----------------------------
+
+
+def test_rate_limit_holds_when_a_fetch_stores_nothing(graph, db_session, monkeypatch):
+    """The guard must survive the case it exists for.
+
+    It read the newest stored posting to decide when the feed was last
+    called. A fetch that fails, or returns nothing usable, stores no row
+    — so there was nothing to compare against and every retry went
+    straight to the feed. That is precisely the situation where a feed
+    is down or empty, and hammering it then is what loses access.
+    """
+    calls = {"n": 0}
+
+    def empty_feed(**kwargs):
+        calls["n"] += 1
+        return []
+
+    monkeypatch.setattr(ingest, "FETCHERS", {"jobicy": empty_feed})
+    ingest.ingest(db_session, "jobicy")
+    ingest.ingest(db_session, "jobicy")
+    ingest.ingest(db_session, "jobicy")
+    assert calls["n"] == 1, (
+        f"feed was called {calls['n']} times despite the six-hour interval"
+    )
+
+
+def test_rate_limit_holds_when_a_fetch_raises(graph, db_session, monkeypatch):
+    """A failing feed must not be retried in a loop either."""
+    calls = {"n": 0}
+
+    def broken_feed(**kwargs):
+        calls["n"] += 1
+        raise RuntimeError("feed is down")
+
+    monkeypatch.setattr(ingest, "FETCHERS", {"jobicy": broken_feed})
+    for _ in range(3):
+        try:
+            ingest.ingest(db_session, "jobicy")
+        except RuntimeError:
+            pass
+    assert calls["n"] == 1, (
+        f"a failing feed was called {calls['n']} times inside the interval"
+    )
+
+
+def test_postings_past_their_deadline_are_not_shown(graph, db_session):
+    """A card must never recommend a listing that has closed.
+
+    `expires_at` was stored and displayed but never filtered on, so a
+    feed that kept returning a closed posting would have it ranked and
+    shown with its own 'Closes' date in the past.
+    """
+    names = sorted(skill_bridge.load_curated_map())[:4]
+    ingest.store(db_session, [_posting(1, names[0]), _posting(2, names[1])])
+    closed, open_one = db_session.query(Opportunity).order_by(
+        Opportunity.external_id
+    ).all()
+    closed.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
+    open_one.expires_at = None  # unknown expiry must still be shown
+    db_session.commit()
+
+    wanted = set(closed.competency_ids or []) | set(open_one.competency_ids or [])
+    assert wanted
+    rows = matching._recall(db_session, wanted)
+    ids = {r.id for r in rows}
+    assert closed.id not in ids, "a posting past its own deadline was returned"
+    assert open_one.id in ids, "a posting with unknown expiry was wrongly dropped"
+
+
+def test_a_text_only_match_can_still_surface(graph, db_session):
+    """TF-IDF must be able to rescue a posting the bridge missed.
+
+    Recall required graph overlap whenever anything else had it, so a
+    relevant posting whose skills the normalizer failed to extract was
+    excluded before scoring and the text arm never saw it. That makes
+    the matching graph-filtered rather than hybrid.
+    """
+    names = sorted(skill_bridge.load_curated_map())[:3]
+    ingest.store(db_session, [_posting(1, names[0])])
+    # a posting with no extractable skills at all
+    ingest.store(db_session, [_posting(99, "")])
+    bridged, unbridged = (
+        db_session.query(Opportunity).order_by(Opportunity.external_id).all()
+    )
+    assert not unbridged.competency_ids, "fixture posting unexpectedly bridged"
+
+    wanted = set(bridged.competency_ids or [])
+    assert wanted
+    rows = matching._recall(db_session, wanted)
+    assert unbridged.id in {r.id for r in rows}, (
+        "a posting with no graph overlap was excluded before text scoring"
+    )

@@ -360,3 +360,29 @@ class Opportunity(Base):
     __table_args__ = (
         UniqueConstraint("source", "external_id", name="uq_opportunity_source_ext"),
     )
+
+
+class FeedFetch(Base):
+    """When each job feed was last called, and how it went.
+
+    Separate from the postings themselves on purpose. The rate guard
+    originally inferred "when did we last call this feed?" from the
+    newest stored posting, which works only while fetches succeed: a
+    feed that fails or returns nothing stores no row, so there was
+    nothing to compare against and every retry went straight back out.
+    That is exactly the case the guard exists for — a feed that is down
+    is the one you must not hammer.
+
+    Recording the attempt, not the outcome, is the point. It also gives
+    an operator somewhere to look when postings stop refreshing.
+    """
+
+    __tablename__ = "feed_fetches"
+
+    source = Column(String, primary_key=True)
+    #: Set before the feed is called, so a crash still counts as an
+    #: attempt.
+    last_attempt_at = Column(DateTime(timezone=True), nullable=False)
+    last_success_at = Column(DateTime(timezone=True))
+    last_count = Column(Integer, default=0)
+    last_error = Column(Text)

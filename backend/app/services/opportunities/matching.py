@@ -30,7 +30,9 @@ import math
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from sqlalchemy import cast
+from datetime import datetime, timezone
+
+from sqlalchemy import cast, or_
 from sqlalchemy.dialects.postgresql import ARRAY as PG_ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Session
@@ -145,18 +147,68 @@ def _rank(
     return out[:limit]
 
 
+def _live(query):
+    """Drop postings past their own advertised deadline.
+
+    `expires_at` was stored and shown but never filtered on, so a feed
+    that kept returning a closed listing would have it ranked and
+    displayed with its own "Closes" date already in the past. An unknown
+    expiry is kept: most of the Remotive feed has none, and dropping
+    those would discard real postings to avoid a hypothetical one.
+    """
+    now = datetime.now(timezone.utc)
+    return query.filter(
+        or_(Opportunity.expires_at.is_(None), Opportunity.expires_at > now)
+    )
+
+
 def _recall(db: Session, wanted: set[UUID]) -> list[Opportunity]:
-    query = db.query(Opportunity)
+    """Postings worth scoring: graph overlap, plus a recent slice.
+
+    Requiring graph overlap made this graph-*filtered* rather than
+    hybrid. A posting whose skills the normalizer missed could never be
+    recovered by the text arm, because it was discarded before scoring —
+    and the extraction is a regex over a curated list, so misses are
+    ordinary rather than exceptional. The recent slice gives TF-IDF
+    something to rescue.
+    """
+    rows: list[Opportunity] = []
+    seen: set[UUID] = set()
+
     if wanted:
         # `&&` is Postgres array overlap. SQLAlchemy exposes `.overlap()`
         # only on the dialect ARRAY type, and the models use the generic
         # one, so the operator is written out with an explicit cast.
-        query = query.filter(
-            Opportunity.competency_ids.op("&&")(
-                cast(list(wanted), PG_ARRAY(PG_UUID(as_uuid=True)))
+        graph_rows = (
+            _live(db.query(Opportunity))
+            .filter(
+                Opportunity.competency_ids.op("&&")(
+                    cast(list(wanted), PG_ARRAY(PG_UUID(as_uuid=True)))
+                )
             )
+            .order_by(Opportunity.verified_at.desc())
+            .limit(RECALL_LIMIT)
+            .all()
         )
-    return query.order_by(Opportunity.verified_at.desc()).limit(RECALL_LIMIT).all()
+        rows.extend(graph_rows)
+        seen = {r.id for r in graph_rows}
+
+    remaining = RECALL_LIMIT - len(rows)
+    if remaining > 0:
+        for row in (
+            _live(db.query(Opportunity))
+            .order_by(Opportunity.verified_at.desc())
+            .limit(RECALL_LIMIT)
+            .all()
+        ):
+            if row.id in seen:
+                continue
+            rows.append(row)
+            seen.add(row.id)
+            remaining -= 1
+            if remaining <= 0:
+                break
+    return rows
 
 
 def for_candidate(
@@ -166,17 +218,10 @@ def for_candidate(
     limit: int = 10,
 ) -> list[OpportunityMatch]:
     """Postings that want what this candidate has."""
+    # No separate fallback: recall already includes a recent slice, so a
+    # candidate whose skills never bridged still gets text-ranked results
+    # rather than an empty page that reads as a broken feature.
     rows = _recall(db, competency_ids)
-    if not rows and resume_text:
-        # No graph overlap at all: fall back to text so a candidate whose
-        # skills never bridged still sees something, rather than an empty
-        # page that looks like a failure.
-        rows = (
-            db.query(Opportunity)
-            .order_by(Opportunity.verified_at.desc())
-            .limit(RECALL_LIMIT)
-            .all()
-        )
     return _rank(db, rows, competency_ids, resume_text, limit)
 
 

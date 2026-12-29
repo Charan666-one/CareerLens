@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.db.models import GraphEdge, Opportunity
+from app.db.models import FeedFetch, GraphEdge, Opportunity
 from app.services.nlp.skill_normalizer import build_skill_lookup, extract_skills
 from app.services.opportunities.sources import FETCHERS, MIN_FETCH_INTERVAL, RawPosting
 from app.services.graph.skill_bridge import REL_MAPS_TO
@@ -51,13 +51,32 @@ def _skill_to_competency(db: Session) -> dict:
 
 
 def last_fetch(db: Session, source: str) -> datetime | None:
-    row = (
-        db.query(Opportunity.verified_at)
-        .filter(Opportunity.source == source)
-        .order_by(Opportunity.verified_at.desc())
-        .first()
-    )
-    return row[0] if row else None
+    """When this feed was last *called*, successful or not.
+
+    Read from `feed_fetches` rather than inferred from stored postings.
+    Inferring it meant a feed that failed or returned nothing left no
+    trace, so the interval had nothing to measure from and every retry
+    went back out — in precisely the situation where the feed was down.
+    """
+    row = db.get(FeedFetch, source)
+    return row.last_attempt_at if row else None
+
+
+def _record_attempt(
+    db: Session, source: str, count: int = 0, error: str | None = None
+) -> None:
+    """Stamp the attempt. Written before the call, updated after it."""
+    now = datetime.now(timezone.utc)
+    row = db.get(FeedFetch, source)
+    if row is None:
+        row = FeedFetch(source=source, last_attempt_at=now)
+        db.add(row)
+    row.last_attempt_at = now
+    row.last_error = error
+    if error is None:
+        row.last_success_at = now
+        row.last_count = count
+    db.commit()
 
 
 def store(db: Session, postings: list[RawPosting]) -> int:
@@ -133,9 +152,18 @@ def ingest(db: Session, source: str, force: bool = False, **kwargs) -> IngestRep
         report.skipped_recent = True
         return report
 
-    postings = FETCHERS[source](**kwargs)
+    # Stamped before the call: a feed that raises has still been called,
+    # and must not be called again inside the interval.
+    _record_attempt(db, source)
+    try:
+        postings = FETCHERS[source](**kwargs)
+    except Exception as exc:
+        _record_attempt(db, source, error=f"{type(exc).__name__}: {exc}"[:500])
+        raise
+
     report.fetched = len(postings)
     report.stored = store(db, postings)
+    _record_attempt(db, source, count=report.stored)
     return report
 
 

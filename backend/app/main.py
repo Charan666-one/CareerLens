@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.routes import auth, users, jobs, recommendations, roadmap, resume, pipeline, graph
+from app.api.routes import alumni, auth, users, jobs, recommendations, roadmap, resume, pipeline, graph
 from app.core.config import settings
 from app.db.database import get_db
 # Schema is managed by Alembic now (see backend/alembic/). Run
@@ -128,6 +128,7 @@ app.include_router(roadmap.router, prefix="/api/roadmap", tags=["roadmap"])
 app.include_router(resume.router, prefix="/api/resume", tags=["resume"])
 app.include_router(pipeline.router, prefix="/api/pipeline", tags=["pipeline"])
 app.include_router(graph.router, prefix="/api", tags=["graph"])
+app.include_router(alumni.router, prefix="/api", tags=["alumni"])
 
 
 @app.get("/")

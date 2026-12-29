@@ -58,6 +58,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Competency, GraphEdge, Occupation
 from app.services.graph.candidate import REL_HAS_COMPETENCY
+from app.services.alumni import service as alumni_service
 from app.services.graph.specificity import occupation_degree
 
 #: A cross-field suggestion must share at least one competency wanted by
@@ -104,6 +105,11 @@ class Suggestion:
     shared_labels: list[str] = field(default_factory=list)
     knowledge_held: int = 0
     knowledge_total: int = 0
+    #: How many people are documented as having actually made this move.
+    #: Almost always 0 — see the alumni service. When it is not, it is
+    #: the one signal here that is observed rather than inferred from
+    #: the taxonomy, so it is reported rather than folded into a score.
+    corroborating_transitions: int = 0
 
     def features(self) -> dict[str, float | int | str]:
         """Everything the ranking used, for persistence and explanation."""
@@ -111,6 +117,7 @@ class Suggestion:
             "alignment": round(self.alignment, 4),
             "novelty": round(self.novelty, 4),
             "feasibility": round(self.feasibility, 4),
+            "corroborating_transitions": self.corroborating_transitions,
             "anchor_degree": self.anchor_degree,
             "anchor_label": self.anchor_label,
             "shared_count": len(self.shared_ids),
@@ -216,6 +223,12 @@ def discover(
             Occupation.id.in_([r for _, r, _ in scored])
         )
     }
+    # Observed moves into any role under consideration. Consent,
+    # moderation and disputes are all enforced inside this call, so
+    # discovery never has to know the rules — it only has to ask.
+    corroboration = alumni_service.transitions_into(
+        db, {r for _, r, _ in scored}
+    )
 
     for alignment, role_id, shared in scored:
         occ = occupations.get(role_id)
@@ -231,8 +244,14 @@ def discover(
             band = BAND_ADJACENT
         else:
             band = BAND_FAR
-            # The rule that keeps the far band meaningful.
-            if anchor_degree > ANCHOR_MAX_DEGREE:
+            # The rule that keeps the far band meaningful — unless
+            # somebody has actually made this move. The anchor rule is a
+            # heuristic standing in for "is this move real?", and a
+            # documented transition answers that question directly, with
+            # better evidence than a degree count. The suggestion
+            # carries the count, so a rescued role says why it is here
+            # rather than appearing unexplained.
+            if anchor_degree > ANCHOR_MAX_DEGREE and not corroboration.get(role_id):
                 result.dropped_unanchored += 1
                 continue
 
@@ -264,6 +283,7 @@ def discover(
                 ],
                 knowledge_held=len(knowledge_held),
                 knowledge_total=len(knowledge),
+                corroborating_transitions=corroboration.get(role_id, 0),
             )
         )
     return result

@@ -406,3 +406,102 @@ cannot forget it.
 `is_admin` is granted in the database and by no endpoint. A
 self-service route to approving content is a self-service route to
 publishing it.
+
+---
+
+## Alumni journeys (Phase 8)
+
+The one part of this graph that is **not** derived from a published
+dataset. Everything else says two roles *resemble* each other, inferred
+from ESCO. A career transition says somebody actually went from one to
+the other — a different claim, from a different source, and one the
+taxonomy cannot produce.
+
+### Why it is a separate table
+
+`career_transitions` is not a row in `graph_edges`. Its provenance is a
+person rather than a dataset, it can be withdrawn, disputed and
+rejected, and conflating it with imported structure would be exactly the
+failure the spec names: an inferred relationship passing for a verified
+fact.
+
+Every contribution carries `provenance="contributed"` and a
+`verification_status` that starts `unverified` and is **not** changed by
+approval. Approving says "plausible, allowed to show"; verifying says
+"this was checked". A test fails if approval ever sets the second.
+
+### Consent
+
+A profile exists because somebody asked for one. `POST /api/alumni/profile`
+is the only route that creates one and refuses without
+`consent_to_share`, so there is no path to a profile for a
+non-consenting person.
+
+Withdrawal (`DELETE /api/alumni/profile`) takes effect everywhere in one
+call, because every read goes through `shareable_profiles` or
+`usable_transitions` in `app/services/alumni/service.py`. Those two
+queries are the whole enforcement: a new surface that forgets the
+consent check would have to bypass them deliberately.
+
+The rows are kept on withdrawal rather than deleted — the moderation
+history matters, and deleting would also delete the record of the
+consent itself.
+
+### Disputes
+
+One report takes a contribution out of discovery until a moderator
+rules. Not a threshold: being wrong in public about somebody's career
+costs more than ignoring one true data point for a day. One person may
+report a transition once, so a single objector cannot bury a true
+contribution; approving clears outstanding reports, because the
+moderator has now looked at what those reports asked them to look at.
+
+### What it changes in discovery
+
+A documented move into a role is reported on that role's suggestion as
+`corroborating_transitions`, persisted with the run and served in the
+API response. It is **not** folded into a score — the reader can see
+where it came from and weigh it. The explanation states it in words,
+and says plainly that it is contributed rather than verified.
+
+The first version computed the count and then dropped it: it was set on
+the in-memory suggestion while the response was built from stored rows
+that had no such column. A rescued far-band role therefore appeared
+with nothing to explain it — the exact unexplained output this design
+claims to rule out. Caught in review; a test now fails if the count
+stops reaching the response or the explanation stops mentioning it.
+
+It does change one decision. The far-band anchor rule drops a suggestion
+whose rarest shared competency is too common to mean anything, which is
+a heuristic standing in for "is this move real?". A documented move
+answers that question directly and overrides the heuristic.
+
+It does **not** inject roles. A contribution only affects a role already
+in contention on competency overlap; a transition into a role the
+candidate shares nothing with changes nothing. There is a test for this,
+written after exactly that case was briefly mistaken for a bug.
+
+### Current state
+
+**Zero profiles and zero transitions**, in development and in
+production. The phase's own note says to build this "only with real
+users", and there are none — so the machinery is complete and the
+network is empty. Discovery output on the live graph is therefore
+unchanged by it, and the page says so in words rather than rendering a
+blank panel that looks like a failed request.
+
+What has been proved is the mechanism: a transition inserted through the
+real consent-and-moderation path reaches discovery, and withdrawing
+consent removes it again. Verified end to end on the full
+3,039-occupation graph with a real ESCO pair (data scientist →
+artificial intelligence engineer), then removed.
+
+### Privacy
+
+The alumni endpoints serve a chosen display name, a headline, the two
+role titles and the contributor's own note. Never the user id, the email
+or any candidate data — a career history is sensitive in a way a job
+posting is not, and a test asserts the account behind a profile does not
+appear in the response.
+
+`is_admin` is granted in the database and by no endpoint.

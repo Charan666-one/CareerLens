@@ -208,6 +208,7 @@ class SuggestionOut(BaseModel):
     anchor_degree: int
     shared_count: int
     shared_labels: list[str] = []
+    corroborating_transitions: int = 0
     knowledge_held: int = 0
     knowledge_total: int = 0
 
@@ -364,3 +365,77 @@ class SubmissionOut(BaseModel):
     moderation_note: str | None = None
     submitted_by_user_id: UUID | None = None
     first_seen_at: datetime | None = None
+
+
+class AlumniConsent(BaseModel):
+    """Creating a profile is an act of consent, so it is stated here."""
+
+    display_name: str
+    headline: str | None = None
+    university: str | None = None
+    graduation_year: int | None = None
+    #: Must be true. Not a formality: there is no other path that
+    #: creates a profile, so a profile cannot exist without it.
+    consent_to_share: bool
+
+
+class AlumniProfileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    display_name: str
+    headline: str | None = None
+    university: str | None = None
+    graduation_year: int | None = None
+    verification_status: str
+    moderation_status: str
+    consent_given_at: datetime | None = None
+    consent_withdrawn_at: datetime | None = None
+
+
+class TransitionIn(BaseModel):
+    from_occupation_id: UUID
+    to_occupation_id: UUID
+    years_between: int | None = None
+    note: str | None = None
+
+
+class TransitionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    from_occupation_id: UUID
+    to_occupation_id: UUID
+    years_between: int | None = None
+    note: str | None = None
+    provenance: str
+    verification_status: str
+    moderation_status: str
+    report_count: int
+
+
+class JourneyOut(BaseModel):
+    transition_id: UUID
+    display_name: str
+    headline: str | None = None
+    from_title: str
+    to_title: str
+    years_between: int | None = None
+    note: str | None = None
+    verification_status: str
+    provenance: str
+
+
+class AlumniDiscoverOut(BaseModel):
+    """What the network knows, including when that is nothing."""
+
+    journeys: list[JourneyOut]
+    #: Total usable transitions in the whole network. Served so a client
+    #: can say "no journeys contributed yet" rather than rendering an
+    #: empty list that looks like a failed request.
+    network_size: int
+    message: str | None = None
+
+
+class ReportIn(BaseModel):
+    reason: str | None = None

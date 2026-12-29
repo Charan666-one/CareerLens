@@ -300,6 +300,12 @@ class RecommendationFeature(Base):
     knowledge_total = Column(Integer, default=0)
     #: The competencies the suggestion rests on, for the explanation.
     shared_competency_ids = Column(ARRAY(UUID(as_uuid=True)), default=[])
+    #: Documented moves into this role at the time of the run. Stored
+    #: because it can be the reason a far-band suggestion appears at
+    #: all, and a rescued role that cannot say why it is there is
+    #: exactly the unexplained output this design rules out.
+    corroborating_transitions = Column(Integer, nullable=False,
+                                       server_default="0")
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -401,3 +407,143 @@ class FeedFetch(Base):
     last_success_at = Column(DateTime(timezone=True))
     last_count = Column(Integer, default=0)
     last_error = Column(Text)
+
+
+class AlumniProfile(Base):
+    """A person who has agreed to share their career history.
+
+    Consent is the whole basis of this table, not a field on it. A row
+    exists because somebody said yes, `consent_given_at` records when,
+    and withdrawing removes the profile and its contributions from every
+    surface at once — see `withdraw_consent`. There is no path that
+    creates a profile for somebody who did not ask for one, and none
+    that keeps showing a withdrawn one.
+
+    What is shown publicly is deliberately thin: a display name the
+    person chose and a one-line headline. The owning user's identity,
+    email and candidate data are never served by the alumni endpoints,
+    because a career history is sensitive in a way a job posting is not.
+    """
+
+    __tablename__ = "alumni_profiles"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False,
+                     unique=True)
+
+    #: Chosen by the person, not derived from their account name. They
+    #: may want to be "A. Patel, 2019" rather than their full name.
+    display_name = Column(String, nullable=False)
+    headline = Column(String)
+    graduation_year = Column(Integer)
+    university = Column(String)
+
+    #: When they agreed. Never null: a row without it should not exist,
+    #: and the constraint says so rather than trusting every caller.
+    consent_given_at = Column(DateTime(timezone=True), nullable=False,
+                              server_default=func.now())
+    consent_withdrawn_at = Column(DateTime(timezone=True))
+
+    #: unverified | verified. Nothing here is self-verified: the column
+    #: exists so a contributed claim can never be presented as a checked
+    #: fact, which is the whole point of keeping provenance.
+    verification_status = Column(String, nullable=False,
+                                 server_default="unverified", index=True)
+    verification_method = Column(String)
+    verified_at = Column(DateTime(timezone=True))
+
+    #: pending | approved | rejected, as for submitted opportunities.
+    moderation_status = Column(String, nullable=False,
+                               server_default="pending", index=True)
+    moderation_note = Column(Text)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    transitions = relationship("CareerTransition", back_populates="profile",
+                               cascade="all, delete-orphan")
+
+    @property
+    def is_shareable(self) -> bool:
+        """Whether this profile may be shown to anyone else at all."""
+        return (
+            self.consent_withdrawn_at is None
+            and self.moderation_status == "approved"
+        )
+
+
+class CareerTransition(Base):
+    """One move a real person made, from one occupation to another.
+
+    This is observed evidence, and the distinction from the rest of the
+    graph matters. Every other edge says two roles *resemble* each
+    other; this says somebody actually went from one to the other. The
+    taxonomy cannot know that, and no amount of competency overlap
+    implies it.
+
+    So it is stored separately rather than as another `graph_edges` row:
+    its provenance is a person, it can be withdrawn, reported and
+    rejected, and it must never be read as though ESCO had asserted it.
+    """
+
+    __tablename__ = "career_transitions"
+    __table_args__ = (
+        UniqueConstraint("profile_id", "from_occupation_id", "to_occupation_id",
+                         name="uq_transition_profile_pair"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    profile_id = Column(UUID(as_uuid=True), ForeignKey("alumni_profiles.id"),
+                        nullable=False, index=True)
+
+    from_occupation_id = Column(UUID(as_uuid=True),
+                                ForeignKey("occupations.id"), nullable=False,
+                                index=True)
+    to_occupation_id = Column(UUID(as_uuid=True), ForeignKey("occupations.id"),
+                              nullable=False, index=True)
+
+    #: Roughly how long the move took. Optional: people remember "about
+    #: two years" more reliably than dates, and a wrong date is worse
+    #: than none.
+    years_between = Column(Integer)
+    #: In their own words. Shown verbatim, which is why it is moderated.
+    note = Column(Text)
+
+    #: contributed — a person said so. Never "imported": nothing in this
+    #: table came from a published dataset.
+    provenance = Column(String, nullable=False, server_default="contributed")
+    verification_status = Column(String, nullable=False,
+                                 server_default="unverified", index=True)
+    moderation_status = Column(String, nullable=False,
+                               server_default="pending", index=True)
+    moderation_note = Column(Text)
+
+    #: How many people have flagged this as false. A contribution others
+    #: dispute must stop influencing anything until a moderator looks.
+    report_count = Column(Integer, nullable=False, server_default="0")
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    profile = relationship("AlumniProfile", back_populates="transitions")
+
+
+class TransitionReport(Base):
+    """Someone disputing a contributed transition.
+
+    One report per person per transition, so a single objector cannot
+    bury a true contribution by reporting it repeatedly.
+    """
+
+    __tablename__ = "transition_reports"
+    __table_args__ = (
+        UniqueConstraint("transition_id", "reporter_user_id",
+                         name="uq_report_once_per_person"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    transition_id = Column(UUID(as_uuid=True),
+                           ForeignKey("career_transitions.id"),
+                           nullable=False, index=True)
+    reporter_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"),
+                              nullable=False)
+    reason = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

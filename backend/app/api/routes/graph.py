@@ -567,6 +567,7 @@ def run_discovery(
                 anchor_label=s.anchor_label, shared_count=len(s.shared_ids),
                 knowledge_held=s.knowledge_held, knowledge_total=s.knowledge_total,
                 shared_competency_ids=s.shared_ids,
+                corroborating_transitions=s.corroborating_transitions,
             )
             db.add(row)
             rows.append(row)
@@ -578,6 +579,7 @@ def run_discovery(
                     feasibility=s.feasibility, anchor_label=s.anchor_label,
                     anchor_degree=s.anchor_degree, shared_count=len(s.shared_ids),
                     shared_labels=s.shared_labels,
+                    corroborating_transitions=s.corroborating_transitions,
                     knowledge_held=s.knowledge_held,
                     knowledge_total=s.knowledge_total,
                 )

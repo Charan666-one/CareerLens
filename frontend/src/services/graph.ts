@@ -208,3 +208,54 @@ export async function explainSuggestion(id: string): Promise<Explanation> {
   const { data } = await api.get<Explanation>(`/api/discovery/${id}/explain`)
   return data
 }
+
+// --- Opportunities (Phase 5) ------------------------------------------
+
+export interface Opportunity {
+  id: string
+  title: string
+  organisation: string | null
+  location: string | null
+  job_type: string | null
+  seniority: string | null
+  salary_text: string | null
+  excerpt: string | null
+  /** Where the posting lives. Every apply action must lead here. */
+  source_url: string
+  source: string
+  /** Credit line the feed's terms require wherever the posting appears. */
+  attribution: string
+  posted_at: string | null
+  expires_at: string | null
+  /** When it was last seen in its feed. */
+  verified_at: string | null
+  matched: string[]
+  gaps: string[]
+  graph_score: number
+  text_score: number
+  score: number
+}
+
+export interface OpportunitySearch {
+  results: Opportunity[]
+  total_stored: number
+  stale: boolean
+}
+
+export async function searchOpportunities(limit = 10): Promise<OpportunitySearch> {
+  const { data } = await api.post<OpportunitySearch>("/api/opportunities/search", null, {
+    params: { limit },
+  })
+  return data
+}
+
+export async function roleOpportunities(
+  occupationId: string,
+  limit = 6
+): Promise<OpportunitySearch> {
+  const { data } = await api.get<OpportunitySearch>(
+    `/api/roles/${occupationId}/opportunities`,
+    { params: { limit } }
+  )
+  return data
+}

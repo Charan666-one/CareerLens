@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Float, Integer, Text, ARRAY, ForeignKey, DateTime, JSON
+from sqlalchemy import Boolean, UniqueConstraint, Column, String, Float, Integer, Text, ARRAY, ForeignKey, DateTime, JSON
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -297,3 +297,92 @@ class RecommendationFeature(Base):
     shared_competency_ids = Column(ARRAY(UUID(as_uuid=True)), default=[])
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class Opportunity(Base):
+    """A real, externally sourced job posting.
+
+    Kept separate from `Job` rather than folded into it. `Job` holds the
+    30 hand-written rows the V1 pipeline scores against, and collapsing
+    the two would mix invented postings with real ones in a single table
+    — precisely the distinction this feature exists to maintain. The V1
+    pipeline keeps its table; everything new reads this one.
+
+    `source` and `source_url` are not metadata. Both feeds that supply
+    this table require attribution and a link back to the original
+    posting as a condition of use, and the product rule is that an
+    opportunity must be traceable to where it came from. A row without
+    them is unusable, so both are NOT NULL.
+    """
+
+    __tablename__ = "opportunities"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    #: Feed identifier, e.g. "jobicy" or "remotive".
+    source = Column(String, nullable=False, index=True)
+    #: The feed's own id. Unique with `source`, so a re-fetch updates in
+    #: place instead of duplicating.
+    external_id = Column(String, nullable=False)
+    #: Where a reader goes to see and apply for this posting. Required by
+    #: both feeds' terms; every application action must lead here.
+    source_url = Column(String, nullable=False)
+
+    title = Column(String, nullable=False)
+    organisation = Column(String)
+    description = Column(Text)
+    excerpt = Column(Text)
+    location = Column(String)
+    remote = Column(Boolean, default=True)
+    job_type = Column(String)
+    seniority = Column(String)
+    industries = Column(ARRAY(String), default=[])
+    tags = Column(ARRAY(String), default=[])
+    salary_text = Column(String)
+
+    #: When the feed says it was published, and when it stops being
+    #: valid. Phase 7 reads these; carried now because they cannot be
+    #: recovered once a posting leaves the feed.
+    posted_at = Column(DateTime(timezone=True))
+    expires_at = Column(DateTime(timezone=True))
+    #: When this row was last confirmed present in its feed. Shown to the
+    #: user, because "real" without "as of when" is a weaker claim than
+    #: it looks.
+    verified_at = Column(DateTime(timezone=True), server_default=func.now())
+    first_seen_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    #: Local skills found in the posting text, resolved through the same
+    #: normalizer the resume stage uses, so an opportunity and a
+    #: candidate are described in one vocabulary.
+    extracted_skill_ids = Column(ARRAY(UUID(as_uuid=True)), default=[])
+    #: Those skills carried across the MAPS_TO bridge into the taxonomy.
+    competency_ids = Column(ARRAY(UUID(as_uuid=True)), default=[])
+
+    __table_args__ = (
+        UniqueConstraint("source", "external_id", name="uq_opportunity_source_ext"),
+    )
+
+
+class FeedFetch(Base):
+    """When each job feed was last called, and how it went.
+
+    Separate from the postings themselves on purpose. The rate guard
+    originally inferred "when did we last call this feed?" from the
+    newest stored posting, which works only while fetches succeed: a
+    feed that fails or returns nothing stores no row, so there was
+    nothing to compare against and every retry went straight back out.
+    That is exactly the case the guard exists for — a feed that is down
+    is the one you must not hammer.
+
+    Recording the attempt, not the outcome, is the point. It also gives
+    an operator somewhere to look when postings stop refreshing.
+    """
+
+    __tablename__ = "feed_fetches"
+
+    source = Column(String, primary_key=True)
+    #: Set before the feed is called, so a crash still counts as an
+    #: attempt.
+    last_attempt_at = Column(DateTime(timezone=True), nullable=False)
+    last_success_at = Column(DateTime(timezone=True))
+    last_count = Column(Integer, default=0)
+    last_error = Column(Text)

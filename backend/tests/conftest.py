@@ -1,3 +1,6 @@
+import os
+
+os.environ.setdefault("INGEST_ON_BOOT", "false")
 """
 Shared test fixtures for the pipeline test suite.
 

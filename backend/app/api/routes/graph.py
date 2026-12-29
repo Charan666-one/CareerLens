@@ -15,9 +15,11 @@ from sqlalchemy.orm import Session
 from app.core.deps import get_current_user
 from app.db.database import get_db
 from app.db.models import (
+    AnalysisState,
     CandidateNode,
     Competency,
     Occupation,
+    Opportunity,
     RecommendationFeature,
     User,
 )
@@ -31,12 +33,15 @@ from app.schemas.graph import (
     ExplanationResponse,
     GraphExpandResponse,
     GraphNodeOut,
+    OpportunityOut,
+    OpportunitySearchResponse,
     PathResponse,
     RoleDetailResponse,
     RoleSummaryResponse,
     SuggestionOut,
 )
 from app.services.graph import discovery, explain, explore
+from app.services.opportunities import matching as opportunity_matching
 from app.services.graph.candidate import (
     build_candidate_node,
     candidate_competencies,
@@ -163,6 +168,76 @@ def _candidate_response(
         ],
         unmapped_skills=unmapped,
         stale=profile_is_newer_than_node(db, user.id),
+    )
+
+
+@router.post("/opportunities/search", response_model=OpportunitySearchResponse)
+def search_opportunities(
+    limit: int = Query(10, ge=1, le=50),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Real postings that want what the caller has.
+
+    Matched in the taxonomy's vocabulary rather than on raw text: a
+    posting's skills were resolved at ingestion with the same normalizer
+    the resume stage uses, so this compares like with like.
+    """
+    node = db.query(CandidateNode).filter(CandidateNode.user_id == user.id).first()
+    if node is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "error": "state_conflict",
+                "missing_prerequisite": "candidate_node",
+                "message": (
+                    "No graph position yet. Run the profile stage, then "
+                    "POST /api/graph/candidate."
+                ),
+            },
+        )
+    held = discovery.candidate_competencies(db, node.id)
+    state = db.query(AnalysisState).filter(AnalysisState.user_id == user.id).first()
+    matches = opportunity_matching.for_candidate(
+        db, held, resume_text=(state.resume_text if state else None), limit=limit
+    )
+    return OpportunitySearchResponse(
+        results=[_opportunity_out(m) for m in matches],
+        total_stored=db.query(Opportunity).count(),
+        stale=profile_is_newer_than_node(db, user.id),
+    )
+
+
+@router.get("/roles/{occupation_id}/opportunities",
+            response_model=OpportunitySearchResponse)
+def role_opportunities(
+    occupation_id: UUID,
+    limit: int = Query(10, ge=1, le=50),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Real postings that want what this role requires."""
+    if db.get(Occupation, occupation_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error": "not_found", "message": "No such role."},
+        )
+    matches = opportunity_matching.for_role(db, occupation_id, limit=limit)
+    return OpportunitySearchResponse(
+        results=[_opportunity_out(m) for m in matches],
+        total_stored=db.query(Opportunity).count(),
+    )
+
+
+def _opportunity_out(m) -> OpportunityOut:
+    o = m.opportunity
+    return OpportunityOut(
+        id=o.id, title=o.title, organisation=o.organisation, location=o.location,
+        job_type=o.job_type, seniority=o.seniority, salary_text=o.salary_text,
+        excerpt=o.excerpt, source_url=o.source_url, source=o.source,
+        attribution=m.attribution, posted_at=o.posted_at, expires_at=o.expires_at,
+        verified_at=o.verified_at, matched=m.matched, gaps=m.gaps,
+        graph_score=m.graph_score, text_score=m.text_score, score=m.score,
     )
 
 

@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { to: "/roles", label: "Roles" },
   { to: "/multiverse", label: "Multiverse" },
   { to: "/discovery", label: "Discovery" },
+  { to: "/opportunities", label: "Openings" },
 ]
 
 export default function AppLayout() {

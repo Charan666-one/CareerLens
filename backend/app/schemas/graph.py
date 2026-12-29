@@ -180,3 +180,63 @@ class GraphExpandResponse(BaseModel):
     #: so the first view shows roles and not just the user's own skills.
     second_hop: list[GraphSecondHopOut] = []
     second_hop_total: int = 0
+
+
+class SuggestionOut(BaseModel):
+    """One discovered role, with the scores that ranked it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    occupation_id: UUID
+    title: str
+    isco_group: str | None = None
+    band: str
+    rank: int
+    #: Specificity-weighted sum over the shared competencies.
+    alignment: float
+    #: 1 - overlap with the candidate's closest matches.
+    novelty: float
+    #: Share of the role's knowledge areas already held. A floor, not a
+    #: readiness score — most ESCO essentials are activities a resume
+    #: cannot evidence.
+    feasibility: float
+    #: The rarest shared competency and how many roles want it. This is
+    #: what makes a far-band suggestion meaningful rather than noise.
+    anchor_label: str | None = None
+    anchor_degree: int
+    shared_count: int
+    shared_labels: list[str] = []
+    knowledge_held: int = 0
+    knowledge_total: int = 0
+
+
+class DiscoveryResponse(BaseModel):
+    run_id: UUID
+    #: The profile has changed since the candidate node was built, so
+    #: these suggestions were ranked from an older resume. Third surface
+    #: to need this — the roles page and the map came before it — and the
+    #: worst place to omit it, since this one ranks a whole career.
+    stale: bool = False
+    closely_related: list[SuggestionOut] = []
+    adjacent: list[SuggestionOut] = []
+    unexpected: list[SuggestionOut] = []
+    #: How many roles were scored, and how many cross-field ones were
+    #: rejected for resting only on competencies most roles share.
+    #: Reported so an empty band reads as "nothing qualified" rather
+    #: than as a failure.
+    considered: int = 0
+    dropped_unanchored: int = 0
+
+
+class ExplanationResponse(BaseModel):
+    suggestion_id: UUID
+    occupation_id: UUID
+    title: str
+    band: str
+    band_label: str
+    headline: str
+    reasons: list[str] = []
+    caveats: list[str] = []
+    shared: list[dict] = []
+    features: dict = {}

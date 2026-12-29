@@ -253,3 +253,47 @@ class CandidateNode(Base):
     unmapped_skill_count = Column(Integer, default=0)
 
     built_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class RecommendationFeature(Base):
+    """One suggestion from one discovery run, with the scores behind it.
+
+    Persisted rather than recomputed for two reasons. A user asking "why
+    this?" must get the numbers the ranking actually used, not a fresh
+    calculation that may differ once the taxonomy moves. And the research
+    evaluation in the plan compares ranking strategies over time, which is
+    impossible without the features as they stood when the suggestion was
+    made — they cannot be backfilled.
+    """
+
+    __tablename__ = "recommendation_features"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    #: Groups the suggestions produced together, so a run can be read back
+    #: whole and two runs compared.
+    run_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    occupation_id = Column(UUID(as_uuid=True), ForeignKey("occupations.id"), nullable=False)
+
+    #: closely_related | adjacent | unexpected
+    band = Column(String, nullable=False, index=True)
+    rank = Column(Integer, nullable=False)
+
+    #: Specificity-weighted sum over the shared competencies.
+    alignment = Column(Float, nullable=False)
+    #: 1 - overlap with the candidate's closest-matching roles.
+    novelty = Column(Float, nullable=False)
+    #: Share of the role's knowledge areas already held.
+    feasibility = Column(Float, nullable=False)
+    #: The rarest shared competency, and how many occupations want it.
+    #: This is what keeps a cross-field suggestion meaningful, so it is
+    #: stored as its own column rather than buried in a blob.
+    anchor_degree = Column(Integer, nullable=False)
+    anchor_label = Column(String)
+    shared_count = Column(Integer, nullable=False)
+    knowledge_held = Column(Integer, default=0)
+    knowledge_total = Column(Integer, default=0)
+    #: The competencies the suggestion rests on, for the explanation.
+    shared_competency_ids = Column(ARRAY(UUID(as_uuid=True)), default=[])
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

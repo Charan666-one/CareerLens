@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     # "production" on a deployed instance so an unchanged localhost
     # CORS_ORIGINS is reported as the misconfiguration it is.
     ENVIRONMENT: str = "development"
+    #: Fetch the public job feeds in the background at boot.
+    #: Off in tests, which must never reach the network.
+    INGEST_ON_BOOT: bool = True
 
     @property
     def cors_origin_list(self) -> list[str]:

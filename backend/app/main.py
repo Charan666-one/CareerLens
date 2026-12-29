@@ -1,4 +1,5 @@
 import logging
+import threading
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 
@@ -15,6 +16,20 @@ from app.db.database import get_db
 # create_all() here — otherwise a missing migration can go unnoticed.
 
 logger = logging.getLogger("careerlens")
+
+# uvicorn configures its own loggers and leaves everything else without a
+# handler, so the application's own messages never reached the log. That
+# was tolerable when the only one was a CORS line at boot; it is not now
+# that a background thread refreshes the job feeds, because silence is
+# indistinguishable from the thread never running. Attach a handler only
+# if nothing else has.
+if not logger.handlers and not logging.getLogger().handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(
+        logging.Formatter("%(levelname)s:     [careerlens] %(message)s")
+    )
+    logger.addHandler(_handler)
+logger.setLevel(logging.INFO)
 
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
 
@@ -42,9 +57,44 @@ def _log_effective_cors() -> None:
         )
 
 
+def _refresh_opportunities() -> None:
+    """Top up the job feeds, off the request path.
+
+    Runs in a background thread at boot, after the server is already
+    serving. The feeds cap how often they may be called — Remotive asks
+    for at most about four times a day and blocks excessive requests —
+    so `ingest` refuses a fetch inside its own interval and this usually
+    costs one cheap query and nothing else.
+
+    In a thread rather than inline because the alternative would add
+    seconds to a cold start, and on a free instance that cold start is
+    already about forty seconds a user is waiting through. Never on the
+    request path: a feature that fetched a third-party feed to answer a
+    page load would lose access for everyone the first time it got
+    traffic.
+    """
+    from app.db.database import SessionLocal
+    from app.services.opportunities.ingest import FETCHERS, ingest
+
+    session = SessionLocal()
+    try:
+        for source in FETCHERS:
+            try:
+                logger.info("opportunity feed: %s", ingest(session, source))
+            except Exception:
+                # A feed being down must never stop the API coming up.
+                logger.warning("opportunity feed %s failed", source, exc_info=True)
+    finally:
+        session.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _log_effective_cors()
+    if settings.INGEST_ON_BOOT:
+        threading.Thread(
+            target=_refresh_opportunities, name="opportunity-ingest", daemon=True
+        ).start()
     yield
 
 

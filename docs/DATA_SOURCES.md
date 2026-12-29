@@ -227,3 +227,78 @@ real-world skill rather than two unconnected ones.
 
 `backend/data/seed/skill_competency_map.json` — the curated half of that
 bridge, 43 entries. Editorial judgements, not published facts; see above.
+
+---
+
+## Job postings (Phase 5)
+
+Opportunities are real listings pulled from two public feeds. Nothing in
+the `opportunities` table is written by CareerLens, and nothing is shown
+without a link back to the posting it came from.
+
+| Feed | Role | Page size | Supplies expiry |
+|---|---|---|---|
+| **Jobicy** (`jobicy.com/api/jobs`) | primary | 100, cursor-paged | yes |
+| **Remotive** (`remotive.com/api/remote-jobs`) | supplement | whole feed, ~10 live | no |
+
+### Their terms, and how the code meets them
+
+Both grant access on conditions. These are not boilerplate — they shape
+the implementation, so they are recorded here rather than left in a
+comment.
+
+**Jobicy**: *"ensure Jobicy is clearly credited with a direct link to the
+source, and all application buttons redirect to the original job URL
+provided in this feed."*
+
+**Remotive**: link back and credit; do not resubmit their postings to
+other job aggregators; **fetch at most about four times a day**, and
+excessive requests are blocked.
+
+What follows from that:
+
+- `source_url` is `NOT NULL`. A posting that arrives without one is
+  dropped at ingestion rather than stored, because it could not lawfully
+  be displayed.
+- Every card links its title *and* its credit line to that URL. There is
+  no in-app apply path that bypasses the source.
+- Ingestion is a scheduled background job, never reachable from a
+  request. `MIN_FETCH_INTERVAL` (6 hours) refuses a re-fetch inside the
+  window even if something calls it in a loop — a feature that hit a
+  third-party feed per page load would lose access for everyone.
+
+### One clause that is the owner's call, not the code's
+
+Remotive's terms say that displaying their jobs **in order to collect
+signups or email addresses** breaches them. CareerLens shows
+opportunities behind a login.
+
+This is not a job board using postings as bait — opportunities are one
+feature of a career-analysis tool, and the login exists for the resume
+pipeline. But it is close enough to the clause to be a product decision
+rather than an engineering one. Jobicy has no equivalent restriction, so
+dropping Remotive costs about ten postings out of three hundred and
+removes the question entirely.
+
+### Freshness
+
+`verified_at` records when a posting was last seen in its feed, and the
+UI shows it: *"Confirmed listed 29/12/2026"*. A posting is only known to
+be real as of that date, and claiming otherwise would be the one promise
+this feature cannot keep. `expire_stale` removes anything unseen for 30
+days.
+
+### What is matched, and how
+
+A posting's text is run through the same skill normalizer the resume
+stage uses, then across the `MAPS_TO` bridge into the taxonomy. A
+candidate, a role and a job advert therefore share one vocabulary, and
+"this posting wants `PostgreSQL`, which you have" is a statement about
+the graph rather than a word that appeared in two documents.
+
+Ranking is specificity-weighted graph overlap plus TF-IDF text
+similarity. There are no embeddings: the plan's semantic arm needs a
+hosted embedding API this deployment does not have, and TF-IDF is the
+baseline the research evaluation compares against anyway. The weighting
+between the two arms is a stated choice, not a tuned result — there is
+no labelled relevance data here to tune against.

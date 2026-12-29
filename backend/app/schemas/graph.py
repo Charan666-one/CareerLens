@@ -1,4 +1,5 @@
 """Response models for the career-graph endpoints."""
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -240,3 +241,48 @@ class ExplanationResponse(BaseModel):
     caveats: list[str] = []
     shared: list[dict] = []
     features: dict = {}
+
+
+class OpportunityOut(BaseModel):
+    """A real posting, with everything needed to check it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    title: str
+    organisation: str | None = None
+    location: str | None = None
+    job_type: str | None = None
+    seniority: str | None = None
+    salary_text: str | None = None
+    excerpt: str | None = None
+    #: Where the posting lives. Both feeds require that any apply action
+    #: leads here, so it is never optional.
+    source_url: str
+    source: str
+    #: Credit line the feed's terms require wherever the posting appears.
+    attribution: str
+    posted_at: datetime | None = None
+    expires_at: datetime | None = None
+    #: When this posting was last seen in its feed. "Real" without "as of
+    #: when" is a weaker claim than it looks.
+    verified_at: datetime | None = None
+
+    #: Competencies the posting wants that the reference has, and the
+    #: ones it wants that are missing.
+    matched: list[str] = []
+    gaps: list[str] = []
+    #: Reported separately so the two arms stay legible, and so the
+    #: research evaluation can compare them.
+    graph_score: float = 0.0
+    text_score: float = 0.0
+    score: float = 0.0
+
+
+class OpportunitySearchResponse(BaseModel):
+    results: list[OpportunityOut] = []
+    #: How many postings are stored, and when the newest was confirmed.
+    #: Shown so an empty result reads as "nothing matched" rather than
+    #: "the feature is broken".
+    total_stored: int = 0
+    stale: bool = False

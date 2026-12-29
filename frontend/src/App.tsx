@@ -9,6 +9,7 @@ import Register from "@/pages/Register"
 import Roadmap from "@/pages/Roadmap"
 import Discovery from "@/pages/Discovery"
 import Multiverse from "@/pages/Multiverse"
+import Opportunities from "@/pages/Opportunities"
 import Roles from "@/pages/Roles"
 import GuestOnlyRoute from "@/routes/GuestOnlyRoute"
 import ProtectedRoute from "@/routes/ProtectedRoute"
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/roles" element={<Roles />} />
           <Route path="/multiverse" element={<Multiverse />} />
           <Route path="/discovery" element={<Discovery />} />
+          <Route path="/opportunities" element={<Opportunities />} />
         </Route>
       </Route>
 

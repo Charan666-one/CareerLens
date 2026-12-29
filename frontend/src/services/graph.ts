@@ -147,3 +147,62 @@ export async function expandNode(
   })
   return data
 }
+
+// --- Discovery (Phase 4) ----------------------------------------------
+
+export interface Suggestion {
+  id: string
+  occupation_id: string
+  title: string
+  isco_group: string | null
+  band: "closely_related" | "adjacent" | "unexpected"
+  rank: number
+  /** Specificity-weighted sum over the shared competencies. */
+  alignment: number
+  /** 1 − overlap with your closest-matching roles. */
+  novelty: number
+  /** Share of the role's knowledge areas you hold. A floor, not readiness. */
+  feasibility: number
+  /** The rarest shared competency — what makes a far suggestion meaningful. */
+  anchor_label: string | null
+  anchor_degree: number
+  shared_count: number
+  shared_labels: string[]
+  knowledge_held: number
+  knowledge_total: number
+}
+
+export interface DiscoveryResult {
+  run_id: string
+  closely_related: Suggestion[]
+  adjacent: Suggestion[]
+  unexpected: Suggestion[]
+  considered: number
+  /** Cross-field roles rejected for resting only on common competencies. */
+  dropped_unanchored: number
+}
+
+export interface Explanation {
+  suggestion_id: string
+  occupation_id: string
+  title: string
+  band: string
+  band_label: string
+  headline: string
+  reasons: string[]
+  caveats: string[]
+  shared: { id: string; label: string; kind: string | null; wanted_by_roles: number }[]
+  features: Record<string, unknown>
+}
+
+export async function runDiscovery(perBand = 5): Promise<DiscoveryResult> {
+  const { data } = await api.post<DiscoveryResult>("/api/discovery", null, {
+    params: { per_band: perBand },
+  })
+  return data
+}
+
+export async function explainSuggestion(id: string): Promise<Explanation> {
+  const { data } = await api.get<Explanation>(`/api/discovery/${id}/explain`)
+  return data
+}

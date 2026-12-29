@@ -6,7 +6,7 @@ Thin, like the pipeline routes: validate auth, call one service function,
 return a typed response. The graph reasoning lives in
 app/services/graph/.
 """
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
@@ -14,20 +14,29 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
 from app.db.database import get_db
-from app.db.models import CandidateNode, Competency, Occupation, User
+from app.db.models import (
+    CandidateNode,
+    Competency,
+    Occupation,
+    RecommendationFeature,
+    User,
+)
 from app.schemas.graph import (
     CandidateGraphResponse,
     CompetencyOut,
     PathEdgeOut,
     PathNodeOut,
     PathOut,
+    DiscoveryResponse,
+    ExplanationResponse,
     GraphExpandResponse,
     GraphNodeOut,
     PathResponse,
     RoleDetailResponse,
     RoleSummaryResponse,
+    SuggestionOut,
 )
-from app.services.graph import explore
+from app.services.graph import discovery, explain, explore
 from app.services.graph.candidate import (
     build_candidate_node,
     candidate_competencies,
@@ -209,6 +218,102 @@ def expand_node(
         total=result.total, truncated=result.truncated,
         second_hop=result.second_hop, second_hop_total=result.second_hop_total,
     )
+
+
+@router.post("/discovery", response_model=DiscoveryResponse)
+def run_discovery(
+    per_band: int = Query(5, ge=1, le=10),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Rank and band the roles the caller's competencies reach.
+
+    The score components are persisted per suggestion, so `explain` later
+    reports the numbers this ranking actually used rather than a fresh
+    calculation that could disagree with what the user saw.
+    """
+    node = db.query(CandidateNode).filter(CandidateNode.user_id == user.id).first()
+    if node is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "error": "state_conflict",
+                "missing_prerequisite": "candidate_node",
+                "message": (
+                    "No graph position yet. Run the profile stage, then "
+                    "POST /api/graph/candidate."
+                ),
+            },
+        )
+
+    result = discovery.discover(db, node.id, per_band=per_band)
+    run_id = uuid4()
+
+    rows: list[RecommendationFeature] = []
+    out: dict[str, list[SuggestionOut]] = {
+        discovery.BAND_CLOSE: [],
+        discovery.BAND_ADJACENT: [],
+        discovery.BAND_FAR: [],
+    }
+    for band, items in (
+        (discovery.BAND_CLOSE, result.closely_related),
+        (discovery.BAND_ADJACENT, result.adjacent),
+        (discovery.BAND_FAR, result.unexpected),
+    ):
+        for rank, s in enumerate(items, start=1):
+            # The id is generated here rather than left to the column
+            # default, which only fires at flush: the response needs it
+            # now so the client can request an explanation for this exact
+            # suggestion.
+            row = RecommendationFeature(
+                id=uuid4(),
+                user_id=user.id, run_id=run_id, occupation_id=s.occupation_id,
+                band=band, rank=rank, alignment=s.alignment, novelty=s.novelty,
+                feasibility=s.feasibility, anchor_degree=s.anchor_degree,
+                anchor_label=s.anchor_label, shared_count=len(s.shared_ids),
+                knowledge_held=s.knowledge_held, knowledge_total=s.knowledge_total,
+                shared_competency_ids=s.shared_ids,
+            )
+            db.add(row)
+            rows.append(row)
+            out[band].append(
+                SuggestionOut(
+                    id=row.id, occupation_id=s.occupation_id, title=s.title,
+                    isco_group=s.isco_group, band=band, rank=rank,
+                    alignment=s.alignment, novelty=s.novelty,
+                    feasibility=s.feasibility, anchor_label=s.anchor_label,
+                    anchor_degree=s.anchor_degree, shared_count=len(s.shared_ids),
+                    shared_labels=s.shared_labels,
+                    knowledge_held=s.knowledge_held,
+                    knowledge_total=s.knowledge_total,
+                )
+            )
+    db.commit()
+
+    return DiscoveryResponse(
+        run_id=run_id,
+        closely_related=out[discovery.BAND_CLOSE],
+        adjacent=out[discovery.BAND_ADJACENT],
+        unexpected=out[discovery.BAND_FAR],
+        considered=result.considered,
+        dropped_unanchored=result.dropped_unanchored,
+    )
+
+
+@router.get("/discovery/{suggestion_id}/explain", response_model=ExplanationResponse)
+def explain_suggestion(
+    suggestion_id: UUID,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Why one suggestion appeared, from the stored features and edges."""
+    result = explain.build_explanation(db, suggestion_id, user.id)
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error": "not_found", "message": "No such suggestion."},
+        )
+    return ExplanationResponse(**result.__dict__)
 
 
 @router.get("/graph/path", response_model=PathResponse)

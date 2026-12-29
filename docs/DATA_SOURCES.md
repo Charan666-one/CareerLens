@@ -330,7 +330,12 @@ pass, in this order:
 1. **fetch / re-verify** each feed. A posting still listed gets a fresh
    `verified_at`.
 2. **deduplicate** — collapse the same job reaching two feeds, keeping
-   the most recently verified copy.
+   the most recently verified copy. Keyed on title, organisation *and
+   location*, and only applied to groups spanning more than one feed:
+   an employer advertising one role in two cities, or hiring two people
+   for it, is not a duplicate, and collapsing it would delete an open
+   job from search. Within one feed, `external_id` already rules out a
+   true repeat.
 3. **expire by deadline** — drop anything past its own `expires_at`.
 4. **expire unseen** — drop anything no feed has listed for 30 days.
 

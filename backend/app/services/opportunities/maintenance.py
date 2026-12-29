@@ -64,25 +64,43 @@ class MaintenanceReport:
 
 
 def deduplicate(db: Session) -> int:
-    """Collapse the same posting appearing under more than one source.
+    """Collapse one job that reached more than one feed.
 
-    Keeps the most recently verified copy. Matched on title and
-    organisation rather than URL, because two feeds carrying one job
-    give it two different URLs — the URL is what differs, not what
-    identifies.
+    Keeps the most recently verified copy. Matched on title,
+    organisation and location rather than URL, because two feeds
+    carrying one job give it two different URLs — the URL is what
+    differs, not what identifies.
+
+    Location is part of the key, and only groups spanning more than one
+    feed are touched. Both guards are for the same mistake: one employer
+    advertising the same role in two cities, or genuinely hiring two
+    people for it, is not a duplicate, and collapsing it would delete an
+    open job from search. Within a single feed `external_id` already
+    rules out a true repeat, so a same-titled pair there is far more
+    likely to be two real openings than one listed twice.
     """
-    dupes = (
-        db.query(Opportunity.title, Opportunity.organisation)
+    groups = (
+        db.query(
+            Opportunity.title,
+            Opportunity.organisation,
+            Opportunity.location,
+        )
         .filter(Opportunity.organisation.isnot(None))
-        .group_by(Opportunity.title, Opportunity.organisation)
-        .having(func.count() > 1)
+        .group_by(Opportunity.title, Opportunity.organisation, Opportunity.location)
+        .having(func.count(func.distinct(Opportunity.source)) > 1)
         .all()
     )
     removed = 0
-    for title, org in dupes:
+    for title, org, location in groups:
         rows = (
             db.query(Opportunity)
-            .filter(Opportunity.title == title, Opportunity.organisation == org)
+            .filter(
+                Opportunity.title == title,
+                Opportunity.organisation == org,
+                Opportunity.location.is_(None)
+                if location is None
+                else Opportunity.location == location,
+            )
             .order_by(Opportunity.verified_at.desc())
             .all()
         )

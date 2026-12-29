@@ -123,10 +123,11 @@ def test_duplicates_across_feeds_collapse_to_the_freshest(
     monkeypatch.setattr(ingest, "FETCHERS", {})
     now = datetime.now(timezone.utc)
     older_id = _posting(db_session, "a", source="jobicy", title="Same Job",
-                        organisation="Acme",
+                        organisation="Acme", location="Remote",
                         verified_at=now - timedelta(days=2)).id
     newer_id = _posting(db_session, "b", source="remotive", title="Same Job",
-                        organisation="Acme", verified_at=now).id
+                        organisation="Acme", location="Remote",
+                        verified_at=now).id
 
     report = maintenance.run(db_session)
     assert report.deduplicated == 1
@@ -254,3 +255,51 @@ def test_a_non_admin_sees_only_their_own_submissions(
     assert listing.status_code == 200
     titles = {s["title"] for s in listing.json()}
     assert "Mine" in titles and "Theirs" not in titles
+
+
+def test_two_openings_for_one_title_in_different_places_both_survive(
+    graph, db_session, monkeypatch
+):
+    """An employer hiring in two cities is not a duplicate.
+
+    Keyed on title and organisation alone, a company advertising the
+    same role in London and Berlin lost one of them — a still-open job
+    deleted from search. Location is part of the key for this reason.
+    """
+    monkeypatch.setattr(ingest, "FETCHERS", {})
+    now = datetime.now(timezone.utc)
+    london = _posting(db_session, "ldn", source="jobicy", title="Engineer",
+                      organisation="Acme", location="London",
+                      verified_at=now - timedelta(days=2)).id
+    berlin = _posting(db_session, "ber", source="remotive", title="Engineer",
+                      organisation="Acme", location="Berlin",
+                      verified_at=now).id
+
+    report = maintenance.run(db_session)
+    assert report.deduplicated == 0
+    remaining = {o.id for o in db_session.query(Opportunity)}
+    assert london in remaining and berlin in remaining
+
+
+def test_two_same_titled_openings_in_one_feed_both_survive(
+    graph, db_session, monkeypatch
+):
+    """A feed's own ids already rule out a true repeat.
+
+    Two rows with one title inside a single feed are far more likely to
+    be two real openings than one job listed twice, so deduplication
+    only touches groups that span feeds.
+    """
+    monkeypatch.setattr(ingest, "FETCHERS", {})
+    now = datetime.now(timezone.utc)
+    first = _posting(db_session, "one", source="jobicy", title="Analyst",
+                     organisation="Acme", location="Remote",
+                     verified_at=now - timedelta(days=1)).id
+    second = _posting(db_session, "two", source="jobicy", title="Analyst",
+                      organisation="Acme", location="Remote",
+                      verified_at=now).id
+
+    report = maintenance.run(db_session)
+    assert report.deduplicated == 0
+    remaining = {o.id for o in db_session.query(Opportunity)}
+    assert first in remaining and second in remaining

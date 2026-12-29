@@ -259,3 +259,58 @@ export async function roleOpportunities(
   )
   return data
 }
+
+// --- Pathways (Phase 6) -----------------------------------------------
+
+export interface Effort {
+  missing: number
+  /** Of those, how many carry a learn-time estimate. */
+  estimated: number
+  weeks: number
+  describe: string
+}
+
+export interface PathwayStep {
+  occupation_id: string
+  title: string
+  isco_group: string | null
+  effort: Effort
+  gained: string[]
+  remaining_after: number
+}
+
+export interface Route {
+  kind: "direct" | "staged"
+  total_missing: number
+  steps: PathwayStep[]
+}
+
+export interface PathwayResult {
+  target_id: string
+  target_title: string
+  direct_missing: string[]
+  routes: Route[]
+  /** True when computed with competencies you do not actually hold. */
+  simulated: boolean
+  simulated_competencies: string[]
+}
+
+export async function fetchPathways(targetId: string, limit = 3): Promise<PathwayResult> {
+  const { data } = await api.get<PathwayResult>("/api/pathways", {
+    params: { target_id: targetId, limit },
+  })
+  return data
+}
+
+export async function simulatePathways(
+  targetId: string,
+  addCompetencyIds: string[],
+  limit = 3
+): Promise<PathwayResult> {
+  const { data } = await api.post<PathwayResult>("/api/pathways/simulate", {
+    target_id: targetId,
+    add_competency_ids: addCompetencyIds,
+    limit,
+  })
+  return data
+}

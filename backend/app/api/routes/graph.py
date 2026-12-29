@@ -33,14 +33,19 @@ from app.schemas.graph import (
     ExplanationResponse,
     GraphExpandResponse,
     GraphNodeOut,
+    EffortOut,
     OpportunityOut,
     OpportunitySearchResponse,
+    PathwayResponse,
+    PathwayStepOut,
+    RouteOut,
+    SimulateRequest,
     PathResponse,
     RoleDetailResponse,
     RoleSummaryResponse,
     SuggestionOut,
 )
-from app.services.graph import discovery, explain, explore
+from app.services.graph import discovery, explain, explore, pathways
 from app.services.opportunities import matching as opportunity_matching
 from app.services.graph.candidate import (
     build_candidate_node,
@@ -239,6 +244,109 @@ def _opportunity_out(m) -> OpportunityOut:
         verified_at=o.verified_at, matched=m.matched, gaps=m.gaps,
         graph_score=m.graph_score, text_score=m.text_score, score=m.score,
     )
+
+
+def _pathway_response(result) -> PathwayResponse:
+    return PathwayResponse(
+        target_id=result.target_id,
+        target_title=result.target_title,
+        direct_missing=result.direct_missing,
+        simulated=result.simulated,
+        simulated_competencies=result.simulated_competencies,
+        routes=[
+            RouteOut(
+                kind=r.kind, total_missing=r.total_missing,
+                steps=[
+                    PathwayStepOut(
+                        occupation_id=s.occupation_id, title=s.title,
+                        isco_group=s.isco_group, gained=s.gained,
+                        remaining_after=s.remaining_after,
+                        effort=EffortOut(
+                            missing=s.effort.missing, estimated=s.effort.estimated,
+                            weeks=s.effort.weeks, describe=s.effort.describe(),
+                        ),
+                    )
+                    for s in r.steps
+                ],
+            )
+            for r in result.routes
+        ],
+    )
+
+
+def _held_for(db: Session, user: User) -> tuple[set, object]:
+    node = db.query(CandidateNode).filter(CandidateNode.user_id == user.id).first()
+    if node is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "error": "state_conflict",
+                "missing_prerequisite": "candidate_node",
+                "message": (
+                    "No graph position yet. Run the profile stage, then "
+                    "POST /api/graph/candidate."
+                ),
+            },
+        )
+    return discovery.candidate_competencies(db, node.id), node
+
+
+@router.get("/pathways", response_model=PathwayResponse)
+def read_pathways(
+    target_id: UUID = Query(..., description="The occupation to reach"),
+    limit: int = Query(3, ge=1, le=6),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Routes from where the caller is to a role they want."""
+    held, _ = _held_for(db, user)
+    result = pathways.build_pathways(db, held, target_id, limit=limit)
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error": "not_found", "message": "No such role."},
+        )
+    return _pathway_response(result)
+
+
+@router.post("/pathways/simulate", response_model=PathwayResponse)
+def simulate_pathways(
+    body: SimulateRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Recompute routes as if the caller had acquired some competencies.
+
+    Nothing is written. The hypothetical competencies come back named in
+    `simulated_competencies` with `simulated` set, so every surface can
+    mark them — a simulation that cannot be told from fact is worse than
+    no simulation.
+    """
+    held, _ = _held_for(db, user)
+    extra = set(body.add_competency_ids)
+    known = {
+        c for (c,) in db.query(Competency.id).filter(Competency.id.in_(list(extra)))
+    } if extra else set()
+    unknown = extra - known
+    if unknown:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "error": "unknown_competency",
+                "invalid": [str(u) for u in sorted(unknown, key=str)],
+            },
+        )
+    result = pathways.build_pathways(
+        db, held | known, body.target_id, limit=body.limit,
+        # Only the ones they do not already hold are a simulation.
+        simulated=known - held,
+    )
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error": "not_found", "message": "No such role."},
+        )
+    return _pathway_response(result)
 
 
 @router.get("/graph/search", response_model=list[GraphNodeOut])

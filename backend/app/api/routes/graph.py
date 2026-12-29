@@ -6,6 +6,7 @@ Thin, like the pipeline routes: validate auth, call one service function,
 return a typed response. The graph reasoning lives in
 app/services/graph/.
 """
+from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -34,18 +35,22 @@ from app.schemas.graph import (
     GraphExpandResponse,
     GraphNodeOut,
     EffortOut,
+    ModerationDecision,
     OpportunityOut,
+    OpportunitySubmission,
     OpportunitySearchResponse,
     PathwayResponse,
     PathwayStepOut,
     RouteOut,
     SimulateRequest,
+    SubmissionOut,
     PathResponse,
     RoleDetailResponse,
     RoleSummaryResponse,
     SuggestionOut,
 )
 from app.services.graph import discovery, explain, explore, pathways
+from app.services.opportunities import ingest as ingest_service
 from app.services.opportunities import matching as opportunity_matching
 from app.services.graph.candidate import (
     build_candidate_node,
@@ -347,6 +352,108 @@ def simulate_pathways(
             detail={"error": "not_found", "message": "No such role."},
         )
     return _pathway_response(result)
+
+
+@router.post("/opportunities/submit", response_model=SubmissionOut, status_code=201)
+def submit_opportunity(
+    body: OpportunitySubmission,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Offer a posting for review. It is not searchable until approved.
+
+    Stored as `pending` and excluded from every search until a moderator
+    acts: an unreviewed submission is indistinguishable from an invented
+    one, and showing it would break the only promise this feature makes.
+    """
+    url = (body.source_url or "").strip()
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "error": "invalid_source_url",
+                "message": "A submission needs a link someone can follow.",
+            },
+        )
+
+    existing = (
+        db.query(Opportunity).filter(Opportunity.source_url == url).first()
+    )
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"error": "already_known", "message": "That posting is already here."},
+        )
+
+    row = Opportunity(
+        id=uuid4(), source="user", external_id=f"user:{uuid4()}", source_url=url,
+        title=body.title.strip(), organisation=body.organisation,
+        location=body.location, description=body.description,
+        moderation_status="pending", submitted_by_user_id=user.id,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.get("/opportunities/submissions", response_model=list[SubmissionOut])
+def list_submissions(
+    status_filter: str = Query("pending", pattern="^(pending|approved|rejected)$"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """The moderation queue, for moderators; your own submissions otherwise."""
+    query = db.query(Opportunity).filter(
+        Opportunity.moderation_status == status_filter,
+        Opportunity.source == "user",
+    )
+    if not user.is_admin:
+        query = query.filter(Opportunity.submitted_by_user_id == user.id)
+    return query.order_by(Opportunity.first_seen_at.desc()).limit(100).all()
+
+
+@router.post("/opportunities/submissions/{submission_id}/moderate",
+             response_model=SubmissionOut)
+def moderate_submission(
+    submission_id: UUID,
+    body: ModerationDecision,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Approve or reject a submission. Moderators only.
+
+    `is_admin` is granted in the database and by no endpoint: a
+    self-service route to approving content is a self-service route to
+    publishing it.
+    """
+    if not user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"error": "forbidden", "message": "Moderation requires an admin."},
+        )
+    row = (
+        db.query(Opportunity)
+        .filter(Opportunity.id == submission_id, Opportunity.source == "user")
+        .first()
+    )
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error": "not_found", "message": "No such submission."},
+        )
+
+    row.moderation_status = "approved" if body.approve else "rejected"
+    row.moderation_note = body.note
+    if body.approve:
+        # Approval is what makes it real, so that is when it was last
+        # confirmed — the card shows this date.
+        row.verified_at = datetime.now(timezone.utc)
+        resolved = ingest_service.store_submission_skills(db, row)
+        row = resolved or row
+    db.commit()
+    db.refresh(row)
+    return row
 
 
 @router.get("/graph/search", response_model=list[GraphNodeOut])

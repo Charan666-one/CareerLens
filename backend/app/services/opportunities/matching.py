@@ -158,7 +158,11 @@ def _live(query):
     """
     now = datetime.now(timezone.utc)
     return query.filter(
-        or_(Opportunity.expires_at.is_(None), Opportunity.expires_at > now)
+        or_(Opportunity.expires_at.is_(None), Opportunity.expires_at > now),
+        # An unreviewed submission is indistinguishable from an invented
+        # one, so it never reaches a search result. The filter lives here
+        # rather than in each caller so a new one cannot forget it.
+        Opportunity.moderation_status == "approved",
     )
 
 

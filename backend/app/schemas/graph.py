@@ -333,3 +333,34 @@ class SimulateRequest(BaseModel):
     #: Competencies to pretend the candidate has acquired.
     add_competency_ids: list[UUID] = []
     limit: int = 3
+
+
+class OpportunitySubmission(BaseModel):
+    """A posting a user wants added. Nothing here is trusted."""
+
+    title: str
+    #: Where the posting actually lives. Required for the same reason it
+    #: is required on a feed posting: an opportunity nobody can go and
+    #: check is not an opportunity.
+    source_url: str
+    organisation: str | None = None
+    location: str | None = None
+    description: str | None = None
+
+
+class ModerationDecision(BaseModel):
+    approve: bool
+    note: str | None = None
+
+
+class SubmissionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    title: str
+    organisation: str | None = None
+    source_url: str
+    moderation_status: str
+    moderation_note: str | None = None
+    submitted_by_user_id: UUID | None = None
+    first_seen_at: datetime | None = None

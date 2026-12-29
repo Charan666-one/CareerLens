@@ -194,3 +194,22 @@ if __name__ == "__main__":  # pragma: no cover
             print(" ", ingest(session, name, force="--force" in sys.argv))
     finally:
         session.close()
+
+
+def store_submission_skills(db: Session, row) -> object:
+    """Resolve an approved submission into the graph's vocabulary.
+
+    A user submission skips ingestion, so its skills were never
+    extracted. Without this it would be searchable but match nothing,
+    which looks like the moderation silently failing.
+    """
+    lookup = build_skill_lookup(db)
+    bridge = _skill_to_competency(db)
+    text = " ".join(filter(None, [row.title, row.organisation, row.description]))
+    found = extract_skills(text, lookup, db)
+    skill_ids = [f["skill_id"] for f in found]
+    row.extracted_skill_ids = skill_ids
+    row.competency_ids = sorted(
+        {bridge[s] for s in skill_ids if s in bridge}, key=str
+    )
+    return row

@@ -286,3 +286,50 @@ class OpportunitySearchResponse(BaseModel):
     #: "the feature is broken".
     total_stored: int = 0
     stale: bool = False
+
+
+class EffortOut(BaseModel):
+    """What a step costs, with the known part separated from the rest."""
+
+    missing: int = 0
+    #: Of those, how many map back to a skill carrying a learn time.
+    #: ESCO publishes no effort data, so the remainder is reported as
+    #: unestimated rather than guessed at.
+    estimated: int = 0
+    weeks: float = 0.0
+    describe: str = ""
+
+
+class PathwayStepOut(BaseModel):
+    occupation_id: UUID
+    title: str
+    isco_group: str | None = None
+    effort: EffortOut
+    gained: list[str] = []
+    #: Target gaps still open once this step is reached.
+    remaining_after: int = 0
+
+
+class RouteOut(BaseModel):
+    kind: str
+    total_missing: int = 0
+    steps: list[PathwayStepOut] = []
+
+
+class PathwayResponse(BaseModel):
+    target_id: UUID
+    target_title: str
+    direct_missing: list[str] = []
+    routes: list[RouteOut] = []
+    #: True when the routes were computed with competencies the user does
+    #: not actually hold. Every surface that renders this must mark it:
+    #: a simulation indistinguishable from fact is worse than none.
+    simulated: bool = False
+    simulated_competencies: list[str] = []
+
+
+class SimulateRequest(BaseModel):
+    target_id: UUID
+    #: Competencies to pretend the candidate has acquired.
+    add_competency_ids: list[UUID] = []
+    limit: int = 3

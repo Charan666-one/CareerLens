@@ -267,7 +267,7 @@ What follows from that:
   window even if something calls it in a loop — a feature that hit a
   third-party feed per page load would lose access for everyone.
 
-### One clause that is the owner's call, not the code's
+### One clause, raised and decided
 
 Remotive's terms say that displaying their jobs **in order to collect
 signups or email addresses** breaches them. CareerLens shows
@@ -275,10 +275,20 @@ opportunities behind a login.
 
 This is not a job board using postings as bait — opportunities are one
 feature of a career-analysis tool, and the login exists for the resume
-pipeline. But it is close enough to the clause to be a product decision
-rather than an engineering one. Jobicy has no equivalent restriction, so
-dropping Remotive costs about ten postings out of three hundred and
-removes the question entirely.
+pipeline, which cannot work without an account. The clause reads as
+aimed at sites that gate listings to harvest addresses, which is not
+what the login is for.
+
+**Decision: both feeds are kept.** The owner was asked directly and
+chose to keep Remotive, having been told that dropping it would cost
+about ten postings out of three hundred and remove the question
+entirely. Recorded here because it is a judgement about terms rather
+than a technical fact, and whoever reads this next should know it was
+made deliberately rather than overlooked.
+
+If Remotive ever objects, removing them is one line: drop `"remotive"`
+from `FETCHERS` in `app/services/opportunities/sources.py` and run
+`expire_stale`. Nothing else depends on that feed.
 
 ### Freshness
 

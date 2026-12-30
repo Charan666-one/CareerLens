@@ -71,12 +71,18 @@
 
 @layer components {
   /* The accent is the scarcest colour in the palette, so the one rule
-   * that spends it is written once. */
+   * that spends it is written once.
+   *
+   * Every stop must name a token that exists. An undefined custom
+   * property makes the whole `background-image` invalid, and the
+   * browser drops the declaration rather than the one stop — which is
+   * how this rule survived a palette change pointing at a deleted
+   * `--teal-rgb` and painted nothing at all. */
   .rule-accent {
     background-image: linear-gradient(
       90deg,
-      rgb(var(--brass-rgb)) 0%,
-      rgb(var(--teal-rgb)) 55%,
+      rgb(var(--orange-rgb)) 0%,
+      rgb(var(--amber-rgb)) 55%,
       transparent 100%
     );
   }

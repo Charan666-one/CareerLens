@@ -50,7 +50,7 @@ export default function StageTracker() {
       <div className="max-w-[1180px] mx-auto px-8">
         <div className="flex items-baseline justify-between mb-5">
           <div>
-            <span className="block text-[0.72rem] tracking-[0.14em] uppercase text-brass mb-2">
+            <span className="block text-[0.72rem] tracking-[0.14em] uppercase text-ink-accent mb-2">
               Analysis pipeline
             </span>
             <h1 className="font-display text-2xl text-balance">Your career analysis</h1>
@@ -63,7 +63,7 @@ export default function StageTracker() {
         <div className="relative flex justify-between">
           <div className="absolute left-[18px] right-[18px] top-[18px] h-px bg-ink-line" />
           <div
-            className="absolute left-[18px] top-[18px] h-px bg-brass"
+            className="absolute left-[18px] top-[18px] h-px bg-ink-accent"
             style={{ width: `calc(${filledGaps}/${gapCount} * (100% - 36px))` }}
           />
           {STAGES.map((stage, i) => {

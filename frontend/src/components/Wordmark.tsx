@@ -46,7 +46,7 @@ export default function Wordmark({
       />
       <div className={stacked ? "text-center" : ""}>
         <div className={`font-display leading-none ${type}`}>
-          Career<span className="text-brass">Lens</span>
+          Career<span className="text-ink-accent">Lens</span>
         </div>
         {tagline && (
           <div className="mt-2 text-[0.5rem] font-semibold tracking-[0.3em] text-text-dim">

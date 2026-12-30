@@ -6,16 +6,42 @@ import { useBootstrapAuth } from "@/hooks/useBootstrapAuth"
 import { useAuthStore } from "@/store/auth"
 import { logoutAndReset } from "@/store/session"
 
-const NAV_LINKS = [
-  { to: "/", label: "Overview" },
-  { to: "/jobs", label: "Jobs" },
-  { to: "/roadmap", label: "Roadmap" },
-  { to: "/roles", label: "Roles" },
-  { to: "/multiverse", label: "Multiverse" },
-  { to: "/discovery", label: "Discovery" },
-  { to: "/opportunities", label: "Openings" },
-  { to: "/alumni", label: "Journeys" },
-  { to: "/pathways", label: "Pathways" },
+/**
+ * Nine destinations in one undivided row was the problem: first they
+ * overlapped, then they scrolled and clipped "Pathways" to "Pathv".
+ * Either way the reader cannot see where they can go.
+ *
+ * They are three different kinds of thing, so they are shown as three.
+ * What the pipeline produced about you; what you can explore in the
+ * graph; what exists in the world right now. The grouping is the
+ * information architecture made visible, not decoration — and it
+ * happens to give every label room to sit at full width.
+ */
+const NAV_GROUPS: { label: string; links: { to: string; label: string }[] }[] = [
+  {
+    label: "Your analysis",
+    links: [
+      { to: "/", label: "Overview" },
+      { to: "/roadmap", label: "Roadmap" },
+      { to: "/jobs", label: "Jobs" },
+    ],
+  },
+  {
+    label: "Explore",
+    links: [
+      { to: "/roles", label: "Roles" },
+      { to: "/multiverse", label: "Multiverse" },
+      { to: "/discovery", label: "Discovery" },
+      { to: "/pathways", label: "Pathways" },
+    ],
+  },
+  {
+    label: "Real world",
+    links: [
+      { to: "/opportunities", label: "Openings" },
+      { to: "/alumni", label: "Journeys" },
+    ],
+  },
 ]
 
 export default function AppLayout() {
@@ -28,71 +54,93 @@ export default function AppLayout() {
     <div className="min-h-screen bg-stone text-text font-body">
       <ScrollProgress />
 
-      {/* Sticky, because the nav is the only way between nine pages and
-       * scrolling away from it on a long page made it unreachable. */}
       <header className="sticky top-0 z-40 bg-ink/95 text-ink-text backdrop-blur
-                         supports-[backdrop-filter]:bg-ink/80 border-b border-ink-line">
-        <nav className="mx-auto flex h-[68px] max-w-[1180px] items-center gap-5 px-5 sm:px-8">
-          {/* shrink-0 on both ends: previously nothing could shrink, so
-           * at a narrow width the wordmark ran into the first link and
-           * "Pathways" ran into the user's name. */}
+                         supports-[backdrop-filter]:bg-ink/85">
+        {/* Row one: who and where. Kept short so it never competes with
+            the destinations below. */}
+        <div className="mx-auto flex h-[58px] max-w-[1180px] items-center
+                        justify-between gap-4 px-5 sm:px-8">
           <Link to="/" aria-label="CareerLens home" className="shrink-0">
-            <Wordmark badge={30} type="text-[1.28rem]" />
+            <Wordmark badge={28} type="text-[1.2rem]" />
           </Link>
 
-          {/* The middle is allowed to shrink and scroll. Nine links will
-           * not fit beside a long name on a laptop, and overflowing is
-           * better than overlapping. */}
-          <div
-            className="-mb-px flex min-w-0 flex-1 gap-6 overflow-x-auto
-                       text-[0.86rem] [scrollbar-width:none]
-                       [&::-webkit-scrollbar]:hidden"
-          >
-            {NAV_LINKS.map((link) => {
-              const active = location.pathname === link.to
-              return (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  aria-current={active ? "page" : undefined}
-                  className={`shrink-0 whitespace-nowrap border-b-2 pb-1.5 pt-1
-                              transition-colors ${
-                                active
-                                  ? "border-brass text-brass"
-                                  : "border-transparent text-ink-text-dim hover:text-ink-text"
-                              }`}
-                >
-                  {link.label}
-                </Link>
-              )
-            })}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2.5 text-[0.84rem] text-ink-text-dim">
-            {/* Truncated with the full value in the title: a long name
-             * used to push the whole row apart. Hidden below `sm`,
-             * where the avatar already identifies the account. */}
+          <div className="flex shrink-0 items-center gap-2.5 text-[0.82rem]">
             <span
               title={who}
-              className="hidden max-w-[11rem] truncate sm:inline"
+              className="hidden max-w-[14rem] truncate text-ink-text-dim sm:inline"
             >
               {who}
             </span>
             <div
-              className="flex h-[30px] w-[30px] shrink-0 items-center justify-center
-                         rounded-full bg-gradient-to-br from-brass to-brass-strong
-                         font-body text-[0.78rem] font-semibold text-[#1a1207]"
+              className="flex h-[28px] w-[28px] shrink-0 items-center justify-center
+                         rounded-full bg-ink-accent font-body text-[0.76rem]
+                         font-semibold text-ink-accent-ink"
             >
               {(who || "?").slice(0, 1).toUpperCase()}
             </div>
             <button
               onClick={logoutAndReset}
-              className="ml-1 whitespace-nowrap underline underline-offset-2 hover:text-ink-text"
+              className="ml-1 whitespace-nowrap rounded border border-ink-line
+                         px-2.5 py-1 text-ink-text-dim transition-colors
+                         hover:border-ink-accent hover:text-ink-accent"
             >
               Log out
             </button>
           </div>
-        </nav>
+        </div>
+
+        {/* Row two: the destinations, in their three groups. Wraps
+            rather than scrolls, so a label is never half-visible. */}
+        <div className="border-t border-ink-line/60 bg-ink-raised/40">
+          <nav
+            aria-label="Sections"
+            className="mx-auto flex max-w-[1180px] flex-wrap items-center
+                       gap-x-6 gap-y-1 px-5 py-2 sm:px-8"
+          >
+            {NAV_GROUPS.map((group, gi) => (
+              <div key={group.label} className="flex items-center gap-x-5">
+                {gi > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-6 w-px bg-ink-line lg:block"
+                  />
+                )}
+                <div className="flex items-baseline gap-x-4">
+                  <span
+                    className="hidden shrink-0 font-body text-[0.62rem] uppercase
+                               tracking-[0.16em] text-ink-text-dim/70 xl:inline"
+                  >
+                    {group.label}
+                  </span>
+                  {group.links.map((link) => {
+                    const active = location.pathname === link.to
+                    return (
+                      <Link
+                        key={link.to}
+                        to={link.to}
+                        aria-current={active ? "page" : undefined}
+                        className={`relative whitespace-nowrap py-1.5 text-[0.85rem]
+                                    transition-colors ${
+                                      active
+                                        ? "text-ink-accent"
+                                        : "text-ink-text-dim hover:text-ink-text"
+                                    }`}
+                      >
+                        {link.label}
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 -bottom-[9px] h-[2px] bg-ink-accent"
+                          />
+                        )}
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </div>
       </header>
 
       <StageTracker />

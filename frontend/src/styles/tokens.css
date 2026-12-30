@@ -1,68 +1,88 @@
-/* CareerLens palette.
+/* CareerLens palette, composed as the source swatch is composed.
  *
- *   #157A7A  teal        41%
- *   #0B4352  deep teal   26%
- *   #0F1C38  navy        18%
- *   #FA932C  orange      15%
+ *   #FFF4D2  cream   41%   band 1 — the chrome and the reading surface
+ *   #FFC15C  amber   26%   band 2 — the page hero
+ *   #EE7022  orange  18%   band 3 — the closing call to action, and
+ *                          every accent: rules, fills, card edges
+ *   #5B1A03  brown   15%   band 4 — the footer, and all body text
  *
- * The first attempt put navy on the canvas and left teal as hairlines
- * and glows. That is the ratio on paper and nowhere on screen — the
- * largest colour in the swatch was the one you could not see. Teal
- * earns its 41% here by taking area: the hero band on every page, the
- * filled controls, the active rail, the accent edge on every card.
+ * The swatch is four stacked bands, so the page is four stacked bands
+ * in the same order and the same descending weight: cream at the top
+ * and everywhere you read, amber for the hero, orange once as a
+ * decisive strip, brown closing underneath.
  *
- * What each colour can carry is measured, not guessed:
+ * One honest departure. Band three cannot be the reading surface:
+ * brown on orange measures 4.38:1 and white 3.01:1, both large-text
+ * only, so a page of body copy on it would be unreadable. Orange takes
+ * its 18% as the call-to-action band and as every accent instead, and
+ * cream — the 41% — carries the reading.
  *
- *   on teal #157A7A    white 5.13:1 ok · orange 2.26:1 fails
- *   on deep teal       warm white 8.94:1 · orange 4.78:1 · both ok
- *   on navy canvas     orange 7.46:1 · teal 3.29:1 large only
+ * What each band can hold, measured:
  *
- * So the chrome is deep teal, where orange can mark the active link;
- * the hero bands are full teal, where only white is set; and orange
- * stays scarce against navy, where it is at its strongest.
+ *   on cream    brown 12.00:1 · a darkened orange #B33F06 5.27:1
+ *               (#EE7022 itself is 2.74:1 and cannot be text)
+ *   on amber    brown 8.18:1
+ *   on orange   brown 4.38:1, white 3.01:1 — large text only
+ *   on brown    cream 12.00:1 · amber 8.18:1
  */
 
 :root {
-  /* --- chrome: deep teal, in both schemes --- */
-  --ink: #0b4352;
-  --ink-rgb: 11 67 82;
-  --ink-raised: #0e5263;
-  --ink-line: #1b5c6d;
-  --ink-text: #ecf4f3;
-  --ink-text-dim: #9fc3c4;
-  /* The chrome and the hero are dark surfaces in BOTH schemes, so they
-   * cannot use `--brass`: that darkens to #9C5407 for light backgrounds
-   * and lands at 1.9:1 here, dark on dark. This stays at full strength
-   * — 4.78:1 on the deep teal — whatever the OS is set to. */
-  --ink-accent: #fa932c;
-  --ink-accent-rgb: 250 147 44;
-  --ink-accent-ink: #0f1c38;
+  /* --- band 1: cream. Header and pipeline rail. --- */
+  --ink: #fff4d2;
+  --ink-rgb: 255 244 210;
+  --ink-raised: #fdedc2;
+  --ink-line: #e8d4a4;
+  --ink-text: #5b1a03;
+  --ink-text-dim: #7a3a14;
+  /* The active link is a brown pill with cream on it, 12:1. An orange
+   * pill would be 4.38:1 against brown — fine for a heading, not for a
+   * 13.6px label. */
+  --ink-active: #5b1a03;
+  --ink-active-text: #fff4d2;
+
+  /* --- band 2: amber. The hero. --- */
+  --band: #ffc15c;
+  --band-rgb: 255 193 92;
+  --band-line: #e8a63f;
+  --band-text: #5b1a03;
+  --band-text-dim: #7a3a14;
+  --band-accent: #5b1a03;
+  --band-accent-rgb: 91 26 3;
+  --band-accent-ink: #fff4d2;
+
+  /* --- band 4: brown. The footer. --- */
+  --footer: #5b1a03;
+  --footer-rgb: 91 26 3;
+  --footer-text: #fff4d2;
 
   /* --- the palette, raw --- */
-  --teal: #157a7a;
-  --teal-rgb: 21 122 122;
-  --teal-deep: #0b4352;
-  --teal-deep-rgb: 11 67 82;
-  --navy: #0f1c38;
-  --navy-rgb: 15 28 56;
-  --orange: #fa932c;
+  --cream: #fff4d2;
+  --cream-rgb: 255 244 210;
+  --amber: #ffc15c;
+  --amber-rgb: 255 193 92;
+  --orange: #ee7022;
+  --orange-rgb: 238 112 34;
+  --brown: #5b1a03;
+  --brown-rgb: 91 26 3;
 
-  /* --- light scheme --- */
-  --stone: #eef4f3;
-  --stone-raised: #ffffff;
-  --stone-line: #cfe0de;
-  --text: #0f1c38;
-  --text-dim: #4a5a6b;
+  /* --- band 3 / band 1: the canvas and its text --- */
+  --stone: #fff4d2;
+  --stone-raised: #fffdf6;
+  --stone-line: #ecd9ab;
+  --text: #5b1a03;
+  --text-dim: #7a3a14;
 
-  --brass: #9c5407;
-  --brass-rgb: 156 84 7;
-  --brass-strong: #7d4205;
+  /* The accent as *text* has to be darker than the band orange, which
+   * is 2.74:1 on cream. This is the same hue at 5.27:1. */
+  --brass: #b33f06;
+  --brass-rgb: 179 63 6;
+  --brass-strong: #99350a;
 
-  --good: #0e5f5e;
-  --good-rgb: 14 95 94;
+  --good: #1f6b4a;
+  --good-rgb: 31 107 74;
 
-  --warn: #b2452c;
-  --warn-rgb: 178 69 44;
+  --warn: #a62310;
+  --warn-rgb: 166 35 16;
 
   --display: "Jersey 15", "Courier New", monospace;
   --serif: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif;
@@ -74,23 +94,49 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Navy is the canvas — the structural 18%. Cards sit a step toward
-     * teal so a surface reads as a surface rather than a border. */
-    --stone: #0f1c38;
-    --stone-raised: #11293f;
-    --stone-line: #1d4152;
-    --text: #ecf4f3;
-    --text-dim: #9fb6bd;
+    /* The swatch inverted rather than abandoned: brown becomes the
+     * surface and cream the ink, which is the same four colours doing
+     * each other's jobs. */
+    --stone: #3d1102;
+    --stone-raised: #4e1704;
+    --stone-line: #7a3a14;
+    --text: #fff4d2;
+    --text-dim: #e3bf86;
 
-    --brass: #fa932c;
-    --brass-rgb: 250 147 44;
-    --brass-strong: #ffb05c;
+    --ink: #2e0d02;
+    --ink-rgb: 46 13 2;
+    --ink-raised: #3d1102;
+    --ink-line: #6b2608;
+    --ink-text: #fff4d2;
+    --ink-text-dim: #e3bf86;
+    --ink-active: #ee7022;
+    --ink-active-text: #2e0d02;
 
-    --good: #2fa39c;
-    --good-rgb: 47 163 156;
+    --band: #6b2608;
+    --band-rgb: 107 38 8;
+    --band-line: #8a3a12;
+    --band-text: #fff4d2;
+    --band-text-dim: #e9c891;
+    --band-accent: #ffc15c;
+    --band-accent-rgb: 255 193 92;
+    --band-accent-ink: #2e0d02;
 
-    --warn: #e8705a;
-    --warn-rgb: 232 112 90;
+    /* The orange CTA strip sits directly above this, so the footer
+     * cannot also be orange — they merged into one slab. The darkest
+     * brown keeps the two bands distinct, cream on it at 14.7:1. */
+    --footer: #2e0d02;
+    --footer-rgb: 46 13 2;
+    --footer-text: #fff4d2;
+
+    --brass: #ff9a4d;
+    --brass-rgb: 255 154 77;
+    --brass-strong: #ffc15c;
+
+    --good: #5fc39a;
+    --good-rgb: 95 195 154;
+
+    --warn: #ff8a70;
+    --warn-rgb: 255 138 112;
 
     color-scheme: dark;
   }

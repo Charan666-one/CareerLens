@@ -51,15 +51,12 @@ export default function Wordmark({
       <div className={stacked ? "text-center" : ""}>
         <div className={`font-display leading-none ${type}`}>
           Career
-          {/* Which accent depends on what is behind it, and this mark
-            * appears on two very different surfaces. On the app's deep
-            * teal chrome the accent must stay at full strength, because
-            * `--brass` darkens for light backgrounds and would render
-            * dark on dark. On the auth page it sits on `--stone`, which
-            * is near-white in the light scheme, where that same full
-            * strength orange measures about 2:1 and is unreadable.
-            * Hence the prop rather than one fixed colour. */}
-          <span className={onDark ? "text-ink-accent" : "text-brass"}>
+          {/* Both surfaces this mark sits on — the cream header and the
+            * cream auth page — are the same colour now, so one accent
+            * serves both. It is the darkened orange rather than the
+            * band orange: #EE7022 on cream is 2.74:1 and unreadable,
+            * #B33F06 is 5.27:1. */}
+          <span className={"text-brass"}>
             Lens
           </span>
         </div>

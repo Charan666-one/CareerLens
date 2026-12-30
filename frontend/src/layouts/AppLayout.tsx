@@ -2,6 +2,8 @@ import { Link, Outlet, useLocation } from "react-router-dom"
 import StageTracker from "@/components/pipeline/StageTracker"
 import Wordmark from "@/components/Wordmark"
 import ScrollProgress from "@/components/motion/ScrollProgress"
+import ThemeToggle from "@/components/ThemeToggle"
+import SiteFooter from "@/components/SiteFooter"
 import { useBootstrapAuth } from "@/hooks/useBootstrapAuth"
 import { useAuthStore } from "@/store/auth"
 import { logoutAndReset } from "@/store/session"
@@ -54,8 +56,7 @@ export default function AppLayout() {
     <div className="min-h-screen bg-stone text-text font-body">
       <ScrollProgress />
 
-      <header className="sticky top-0 z-40 bg-ink/95 text-ink-text backdrop-blur
-                         supports-[backdrop-filter]:bg-ink/85">
+      <header className="sticky top-0 z-40 bg-ink text-ink-text">
         {/* Row one: who and where. Kept short so it never competes with
             the destinations below. */}
         <div className="mx-auto flex h-[58px] max-w-[1180px] items-center
@@ -71,10 +72,11 @@ export default function AppLayout() {
             >
               {who}
             </span>
+            <ThemeToggle />
             <div
               className="flex h-[28px] w-[28px] shrink-0 items-center justify-center
-                         rounded-full bg-ink-accent font-body text-[0.76rem]
-                         font-semibold text-ink-accent-ink"
+                         rounded-full bg-ink-active font-body text-[0.76rem]
+                         font-semibold text-ink-active-text"
             >
               {(who || "?").slice(0, 1).toUpperCase()}
             </div>
@@ -82,7 +84,7 @@ export default function AppLayout() {
               onClick={logoutAndReset}
               className="ml-1 whitespace-nowrap rounded border border-ink-line
                          px-2.5 py-1 text-ink-text-dim transition-colors
-                         hover:border-ink-accent hover:text-ink-accent"
+                         hover:border-ink-text hover:text-ink-text"
             >
               Log out
             </button>
@@ -91,27 +93,32 @@ export default function AppLayout() {
 
         {/* Row two: the destinations, in their three groups. Wraps
             rather than scrolls, so a label is never half-visible. */}
-        <div className="border-t border-ink-line/60 bg-ink-raised/40">
+        <div className="border-t border-ink-line/40 bg-ink-raised">
           <nav
             aria-label="Sections"
             className="mx-auto flex max-w-[1180px] flex-wrap items-center
-                       gap-x-6 gap-y-1 px-5 py-2 sm:px-8"
+                       gap-x-7 gap-y-1 px-5 py-2 sm:px-8"
           >
             {NAV_GROUPS.map((group, gi) => (
-              <div key={group.label} className="flex items-center gap-x-5">
+              // Grouping is carried by proximity and a rule, not by a
+              // caption. Captions were tried and cannot fit: the nav is
+              // capped at the 1180px content width, so even at a
+              // 1600px viewport they pushed the third group onto a
+              // second row while the first was half empty. Tight gaps
+              // inside a group and a wide gap between them say the same
+              // thing in the space that exists.
+              <div key={group.label} className="flex items-center gap-x-4">
                 {gi > 0 && (
                   <span
                     aria-hidden="true"
-                    className="hidden h-6 w-px bg-ink-line lg:block"
+                    className="hidden h-5 w-px bg-ink-line/70 md:block"
                   />
                 )}
-                <div className="flex items-baseline gap-x-4">
-                  <span
-                    className="hidden shrink-0 font-body text-[0.62rem] uppercase
-                               tracking-[0.16em] text-ink-text-dim/70 xl:inline"
-                  >
-                    {group.label}
-                  </span>
+                <div
+                  className="flex items-center gap-x-1"
+                  role="group"
+                  aria-label={group.label}
+                >
                   {group.links.map((link) => {
                     const active = location.pathname === link.to
                     return (
@@ -119,20 +126,14 @@ export default function AppLayout() {
                         key={link.to}
                         to={link.to}
                         aria-current={active ? "page" : undefined}
-                        className={`relative whitespace-nowrap py-1.5 text-[0.85rem]
-                                    transition-colors ${
+                        className={`whitespace-nowrap rounded-full px-3 py-1
+                                    text-[0.85rem] transition-colors ${
                                       active
-                                        ? "text-ink-accent"
-                                        : "text-ink-text-dim hover:text-ink-text"
+                                        ? "bg-ink-active font-semibold text-ink-active-text"
+                                        : "text-ink-text-dim hover:bg-ink-active/10 hover:text-ink-text"
                                     }`}
                       >
                         {link.label}
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-x-0 -bottom-[9px] h-[2px] bg-ink-accent"
-                          />
-                        )}
                       </Link>
                     )
                   })}
@@ -148,6 +149,8 @@ export default function AppLayout() {
       <main className="mx-auto max-w-[1180px] px-5 py-10 sm:px-8">
         <Outlet />
       </main>
+
+      <SiteFooter />
     </div>
   )
 }

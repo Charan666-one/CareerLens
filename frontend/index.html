@@ -16,6 +16,26 @@
          reader sees; `display=swap` so a slow font never leaves the
          page blank. Inter carries the small interface text, where
          neither display face stays legible. -->
+    <!-- Resolve the theme before the first paint. A stored choice wins
+         over the system preference; with neither, the system decides.
+         This runs inline and synchronously on purpose: deferring it
+         would show the cream theme for a frame to someone who chose
+         dark, which is the flash every theme toggle is judged by. -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("theme")
+          var system = window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light"
+          document.documentElement.dataset.theme =
+            stored === "dark" || stored === "light" ? stored : system
+        } catch (e) {
+          document.documentElement.dataset.theme = "light"
+        }
+      })()
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

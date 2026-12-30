@@ -8,8 +8,18 @@ export default {
         "ink-line": "var(--ink-line)",
         "ink-text": "var(--ink-text)",
         "ink-text-dim": "var(--ink-text-dim)",
-        "ink-accent": "rgb(var(--ink-accent-rgb) / <alpha-value>)",
-        "ink-accent-ink": "var(--ink-accent-ink)",
+        "ink-active": "var(--ink-active)",
+        "ink-active-text": "var(--ink-active-text)",
+
+        band: "rgb(var(--band-rgb) / <alpha-value>)",
+        "band-line": "var(--band-line)",
+        "band-text": "var(--band-text)",
+        "band-text-dim": "var(--band-text-dim)",
+        "band-accent": "rgb(var(--band-accent-rgb) / <alpha-value>)",
+        "band-accent-ink": "var(--band-accent-ink)",
+
+        footer: "rgb(var(--footer-rgb) / <alpha-value>)",
+        "footer-text": "var(--footer-text)",
 
         stone: "var(--stone)",
         "stone-raised": "var(--stone-raised)",
@@ -17,9 +27,10 @@ export default {
         text: "var(--text)",
         "text-dim": "var(--text-dim)",
 
-        teal: "rgb(var(--teal-rgb) / <alpha-value>)",
-        "teal-deep": "rgb(var(--teal-deep-rgb) / <alpha-value>)",
-        navy: "rgb(var(--navy-rgb) / <alpha-value>)",
+        cream: "rgb(var(--cream-rgb) / <alpha-value>)",
+        amber: "rgb(var(--amber-rgb) / <alpha-value>)",
+        orange: "rgb(var(--orange-rgb) / <alpha-value>)",
+        brown: "rgb(var(--brown-rgb) / <alpha-value>)",
 
         brass: "rgb(var(--brass-rgb) / <alpha-value>)",
         "brass-strong": "var(--brass-strong)",

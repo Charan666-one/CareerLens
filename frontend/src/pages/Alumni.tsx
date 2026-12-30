@@ -63,7 +63,7 @@ export default function Alumni() {
                           border-dashed border-stone-line bg-stone-raised p-7">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-teal/50"
+              className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-orange/60"
             />
             <p className="prose-serif text-text">
               {data.message ?? 'No journeys yet.'}
@@ -89,7 +89,7 @@ export default function Alumni() {
                   key={j.transition_id}
                   className="reveal group relative overflow-hidden rounded-lg
                              border border-stone-line bg-stone-raised p-5
-                             transition-colors hover:border-teal/50"
+                             transition-colors hover:border-orange/60"
                   // A short stagger so a list reads as arriving rather
                   // than snapping in all at once. Capped, because a
                   // long list would otherwise keep the reader waiting.
@@ -98,7 +98,7 @@ export default function Alumni() {
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-y-0 left-0 w-1
-                               bg-teal/60 opacity-70 transition-opacity
+                               bg-orange/70 opacity-70 transition-opacity
                                group-hover:opacity-100"
                   />
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">

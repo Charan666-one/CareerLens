@@ -25,33 +25,33 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Jersey 15 is a pixel face. Two things it needs that a normal
-   * heading font does not: a little tracking, because the glyphs are
-   * built on a tight grid and set solid they read as a block; and a
-   * floor on size, because below about 18px the pixels stop resolving
-   * into letters.
+  /* Arimo is a grotesque, which reverses what the previous face
+   * needed. A pixel font wanted extra tracking and a floor of about
+   * 18px below which its glyphs stopped resolving; Arimo wants
+   * slightly negative tracking at display sizes and has no such floor.
    *
-   * The floor applies to the `font-display` utility too, not only to
-   * these classes. Seven existing call sites sat between 15.7px and
-   * 16.8px — skill names, role names, job titles — and were raised to
-   * 1.125rem rather than left under a rule this file states. Anything
-   * smaller than that belongs in `font-body`. */
+   * It also carries weight properly, so headings are set at 700 rather
+   * than relying on size alone to separate them from body copy. The
+   * call sites raised to 1.125rem for the old floor are left where
+   * they are: they read correctly at that size either way. */
   .h-hero,
   .h-page,
   .h-section,
   .h-card {
     font-family: var(--display);
-    font-weight: 400;
-    letter-spacing: 0.02em;
-    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.12;
   }
 
   .h-hero {
-    font-size: clamp(2.75rem, 7vw, 5rem);
-    letter-spacing: 0.015em;
+    font-size: clamp(2.6rem, 6.5vw, 4.5rem);
+    letter-spacing: -0.025em;
+    line-height: 1.04;
   }
   .h-page {
     font-size: clamp(2rem, 4vw, 2.85rem);
+    letter-spacing: -0.022em;
   }
   .h-section {
     font-size: clamp(1.4rem, 2.4vw, 1.75rem);
@@ -66,6 +66,21 @@
     font-family: var(--serif);
     font-size: 1.0625rem;
     line-height: 1.65;
+  }
+}
+
+@layer utilities {
+  /* Forty-odd call sites reach for the `font-display` utility rather
+   * than the `.h-*` classes, and a grotesque at weight 400 with
+   * default tracking is not a heading — it is body copy at a larger
+   * size. The previous face had a single weight, so this never showed.
+   *
+   * In the utilities layer so it keeps utility precedence, and no call
+   * site pairs `font-display` with an explicit weight, so nothing is
+   * being overridden. */
+  .font-display {
+    font-weight: 700;
+    letter-spacing: -0.015em;
   }
 }
 

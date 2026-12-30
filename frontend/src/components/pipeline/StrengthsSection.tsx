@@ -30,7 +30,7 @@ export default function StrengthsSection() {
       {strengths.data && (
         <div className="grid md:grid-cols-2 gap-4">
           <Card className="p-5" accent="good">
-            <h3 className="font-display text-base mb-3">Strengths</h3>
+            <h3 className="font-display text-[1.125rem] mb-3">Strengths</h3>
             {strengths.data.strengths.length === 0 ? (
               <p className="text-sm text-text-dim">No category has two or more high-demand skills yet.</p>
             ) : (
@@ -48,7 +48,7 @@ export default function StrengthsSection() {
           </Card>
 
           <Card className="p-5" accent="warn">
-            <h3 className="font-display text-base mb-3">Weaknesses</h3>
+            <h3 className="font-display text-[1.125rem] mb-3">Weaknesses</h3>
             {strengths.data.weaknesses.length === 0 ? (
               <p className="text-sm text-text-dim">No thin categories found.</p>
             ) : (

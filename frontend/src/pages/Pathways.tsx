@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react"
+import ParallaxHero from '../components/motion/ParallaxHero'
+import { useReveal } from '../components/motion/useReveal'
 import { useSearchParams } from "react-router-dom"
 import Card from "@/components/ui/Card"
-import Pill from "@/components/ui/Pill"
 import {
   fetchPathways,
   searchGraph,
@@ -122,21 +123,17 @@ export default function Pathways() {
     return () => window.clearTimeout(h)
   }, [simQuery])
 
+  // Re-run when the data lands, so cards mounted after the
+  // first pass are observed too.
+  useReveal()
+
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <span className="block text-[0.7rem] tracking-[0.14em] uppercase text-brass-strong mb-1.5">
-          Pathways
-        </span>
-        <h1 className="font-display text-[1.7rem] text-balance mb-2">
-          How you could get from here to there
-        </h1>
-        <p className="text-[0.92rem] text-text-dim max-w-[64ch]">
-          Pick a role you want. A staged route usually costs more in total than
-          going straight at it — the point is that each stop is a job you could
-          actually hold, with a smaller gap left from there.
-        </p>
-      </header>
+    <div className="-mx-5 -mt-10 sm:-mx-8">
+      <ParallaxHero eyebrow="Pathways" title="How you could get from here to there">
+        Pick a role you want. A staged route usually costs more in total than going straight at it — the point is that each stop is a job you could actually hold, with a smaller gap left from there.
+      </ParallaxHero>
+
+      <div className="reveal-group mx-auto max-w-6xl px-5 py-10 sm:px-8 flex flex-col gap-6">
 
       <input
         type="search"
@@ -260,6 +257,7 @@ export default function Pathways() {
           </Card>
         </>
       )}
+      </div>
     </div>
   )
 }

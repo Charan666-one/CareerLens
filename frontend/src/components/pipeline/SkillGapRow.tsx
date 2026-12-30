@@ -5,7 +5,7 @@ export default function SkillGapRow({ item }: { item: SkillGapItem }) {
   return (
     <div className="bg-stone-raised border border-stone-line rounded px-5 py-4">
       <div className="flex justify-between items-baseline">
-        <span className="font-display text-[1.02rem]">{item.name}</span>
+        <span className="font-display text-[1.125rem]">{item.name}</span>
         <span className="font-mono text-[0.78rem] text-text-dim">≈ {item.avg_learn_weeks} weeks</span>
       </div>
       <div className="my-3">

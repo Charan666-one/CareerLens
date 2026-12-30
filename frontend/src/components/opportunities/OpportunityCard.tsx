@@ -30,7 +30,7 @@ export default function OpportunityCard({ o }: { o: Opportunity }) {
           href={o.source_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-display text-[1.05rem] leading-snug hover:text-brass-strong"
+          className="font-display text-[1.125rem] leading-snug hover:text-brass-strong"
         >
           {o.title}
         </a>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
+import ParallaxHero from '../components/motion/ParallaxHero'
+import { useReveal } from '../components/motion/useReveal'
 import { useNavigate } from "react-router-dom"
 import Card from "@/components/ui/Card"
 import Pill from "@/components/ui/Pill"
@@ -137,21 +139,17 @@ export default function Discovery() {
       .finally(() => setExplaining(false))
   }, [selected])
 
+  // Re-run when the data lands, so cards mounted after the
+  // first pass are observed too.
+  useReveal()
+
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <span className="block text-[0.7rem] tracking-[0.14em] uppercase text-brass-strong mb-1.5">
-          Discovery
-        </span>
-        <h1 className="font-display text-[1.7rem] text-balance mb-2">
-          Where your competencies could take you
-        </h1>
-        <p className="text-[0.92rem] text-text-dim max-w-[64ch]">
-          Suggestions in three bands, ranked by how distinctive the competencies you
-          share are — not by how many. Every one can be traced back to the specific
-          relations it rests on.
-        </p>
-      </header>
+    <div className="-mx-5 -mt-10 sm:-mx-8">
+      <ParallaxHero eyebrow="Discovery" title="Where your competencies could take you">
+        Suggestions in three bands, ranked by how distinctive the competencies you share are — not by how many. Every one can be traced back to the specific relations it rests on.
+      </ParallaxHero>
+
+      <div className="reveal-group mx-auto max-w-6xl px-5 py-10 sm:px-8 flex flex-col gap-6">
 
       {result?.stale && (
         <Card className="p-4" accent="warn">
@@ -274,6 +272,7 @@ export default function Discovery() {
             </div>
           )}
         </Card>
+      </div>
       </div>
     </div>
   )

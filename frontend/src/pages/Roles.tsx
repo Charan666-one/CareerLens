@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
+import ParallaxHero from '../components/motion/ParallaxHero'
+import { useReveal } from '../components/motion/useReveal'
 import { useSearchParams } from "react-router-dom"
 import RoleDetailPanel from "@/components/graph/RoleDetailPanel"
 import Card from "@/components/ui/Card"
@@ -109,21 +111,17 @@ export default function Roles() {
       .finally(() => setRebuilding(false))
   }, [role, openRole])
 
+  // Re-run when the data lands, so cards mounted after the
+  // first pass are observed too.
+  useReveal()
+
   return (
-    <div className="flex flex-col gap-9">
-      <header>
-        <span className="block text-[0.7rem] tracking-[0.14em] uppercase text-brass-strong mb-1.5">
-          Career landscape
-        </span>
-        <h1 className="font-display text-[1.7rem] text-balance mb-2">
-          What a role actually involves
-        </h1>
-        <p className="text-[0.92rem] text-text-dim max-w-[62ch]">
-          3,039 occupations from the ESCO taxonomy, each with the competencies it requires
-          and the ones it merely prefers. Search for one, and the panel marks which of your
-          own skills reach it.
-        </p>
-      </header>
+    <div className="-mx-5 -mt-10 sm:-mx-8">
+      <ParallaxHero eyebrow="Career landscape" title="What a role actually involves">
+        3,039 occupations from the ESCO taxonomy, each with the competencies it requires and the ones it merely prefers. Search for one, and the panel marks which of your own skills reach it.
+      </ParallaxHero>
+
+      <div className="reveal-group mx-auto max-w-6xl px-5 py-10 sm:px-8 flex flex-col gap-9">
 
       <section>
         <label htmlFor="role-search" className="sr-only">
@@ -222,6 +220,7 @@ export default function Roles() {
           message="Search above and pick a role to see what the work involves."
         />
       )}
+      </div>
     </div>
   )
 }

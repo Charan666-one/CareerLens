@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
+import ParallaxHero from '../components/motion/ParallaxHero'
+import { useReveal } from '../components/motion/useReveal'
 import OpportunityCard from "@/components/opportunities/OpportunityCard"
 import Card from "@/components/ui/Card"
 import { searchOpportunities, type OpportunitySearch } from "@/services/graph"
@@ -37,21 +39,17 @@ export default function Opportunities() {
     run()
   }, [run])
 
+  // Re-run when the data lands, so cards mounted after the
+  // first pass are observed too.
+  useReveal()
+
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <span className="block text-[0.7rem] tracking-[0.14em] uppercase text-brass-strong mb-1.5">
-          Opportunities
-        </span>
-        <h1 className="font-display text-[1.7rem] text-balance mb-2">
-          Real openings that want what you have
-        </h1>
-        <p className="text-[0.92rem] text-text-dim max-w-[64ch]">
-          Every posting here is a live listing from a public job feed, matched against
-          your competencies rather than your keywords. Each one links back to its
-          source, and says when it was last confirmed listed.
-        </p>
-      </header>
+    <div className="-mx-5 -mt-10 sm:-mx-8">
+      <ParallaxHero eyebrow="Opportunities" title="Real openings that want what you have">
+        Every posting here is a live listing from a public job feed, matched against your competencies rather than your keywords. Each one links back to its source, and says when it was last confirmed listed.
+      </ParallaxHero>
+
+      <div className="reveal-group mx-auto max-w-6xl px-5 py-10 sm:px-8 flex flex-col gap-6">
 
       {data?.stale && (
         <Card className="p-4" accent="warn">
@@ -95,6 +93,7 @@ export default function Opportunities() {
           )}
         </>
       )}
+      </div>
     </div>
   )
 }

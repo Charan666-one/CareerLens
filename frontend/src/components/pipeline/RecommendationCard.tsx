@@ -7,12 +7,12 @@ export default function RecommendationCard({ rec }: { rec: JobRecommendation }) 
 
   return (
     <Card accent={eligible ? "good" : "warn"} className="p-5 pl-[23px] grid grid-cols-[auto_1fr_auto] gap-4 items-start">
-      <div className="w-10 h-10 rounded-full bg-ink text-brass font-display flex items-center justify-center flex-none">
+      <div className="w-10 h-10 rounded-full bg-ink text-brass font-body text-sm font-semibold flex items-center justify-center flex-none">
         {rec.company?.slice(0, 2) ?? "—"}
       </div>
       <div>
         <div className="flex items-baseline gap-2.5 flex-wrap">
-          <span className="font-display text-[1.05rem]">{rec.title}</span>
+          <span className="font-display text-[1.125rem]">{rec.title}</span>
           <span className="text-[0.8rem] text-text-dim">
             {rec.company}
             {rec.location ? ` · ${rec.location}` : ""}

@@ -66,19 +66,36 @@ export default function AppLayout() {
           </Link>
 
           <div className="flex shrink-0 items-center gap-2.5 text-[0.82rem]">
-            <span
-              title={who}
-              className="hidden max-w-[14rem] truncate text-ink-text-dim sm:inline"
-            >
-              {who}
-            </span>
+            {/* While `me()` is in flight the store has no user, and on a
+                cold backend that lasts the better part of a minute. A
+                "?" avatar beside a blank name for that long reads as
+                broken, so the slot holds a quiet placeholder until the
+                name actually arrives. */}
+            {who ? (
+              <span
+                title={who}
+                className="hidden max-w-[14rem] truncate text-ink-text-dim sm:inline"
+              >
+                {who}
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="hidden h-3 w-24 animate-pulse rounded bg-ink-text-dim/25 sm:inline-block"
+              />
+            )}
             <ThemeToggle />
             <div
               className="flex h-[28px] w-[28px] shrink-0 items-center justify-center
                          rounded-full bg-ink-active font-body text-[0.76rem]
                          font-semibold text-ink-active-text"
+              aria-label={who || undefined}
             >
-              {(who || "?").slice(0, 1).toUpperCase()}
+              {who ? (
+                who.slice(0, 1).toUpperCase()
+              ) : (
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-ink-active-text/40" />
+              )}
             </div>
             <button
               onClick={logoutAndReset}

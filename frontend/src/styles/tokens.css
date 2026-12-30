@@ -84,7 +84,7 @@
   --warn: #a62310;
   --warn-rgb: 166 35 16;
 
-  --display: "Jersey 15", "Courier New", monospace;
+  --display: "Arimo", "Helvetica Neue", Arial, sans-serif;
   --serif: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif;
   --body: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;

@@ -10,17 +10,19 @@ export default function SiteFooter() {
     <>
       {/* Band three. Orange cannot be a reading surface — brown on it
           is 4.38:1 and white 3.01:1, both large-text only — so it takes
-          its share as one decisive strip with nothing small on it. */}
+          its share as one strip with nothing small on it. Kept narrow:
+          it is the loudest colour in the palette and the smallest band
+          in the swatch, so a tall slab of it would invert the ratio. */}
       <section className="mt-16 bg-orange">
-        <div className="mx-auto flex max-w-[1180px] flex-col items-start gap-4
-                        px-5 py-9 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="h-section text-brown">
+        <div className="mx-auto flex max-w-[1180px] flex-col items-start gap-3
+                        px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p className="h-card text-brown">
             Every suggestion here can be traced back to its evidence.
           </p>
           <a
             href="/multiverse"
-            className="shrink-0 rounded-full bg-brown px-5 py-2.5 font-body
-                       text-[0.95rem] font-semibold text-cream
+            className="shrink-0 rounded-full bg-brown px-4 py-2 font-body
+                       text-[0.88rem] font-semibold text-cream
                        transition-opacity hover:opacity-90"
           >
             Open the map

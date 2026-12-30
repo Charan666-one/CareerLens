@@ -40,12 +40,16 @@ export default {
       fontFamily: {
         // Headings. A pixel face, so it wants tracking and never a
         // small size — see the `h-*` utilities in index.css.
-        // Quoted deliberately. Tailwind emits family names verbatim, and
-        // `Jersey 15` unquoted is invalid CSS — `15` cannot begin an
-        // identifier — so the whole declaration was being dropped and
-        // every `font-display` heading silently fell back to the body
-        // face. The nested quotes survive into the output.
-        display: ['"Jersey 15"', '"Courier New"', "monospace"],
+        // Quoted deliberately: Tailwind emits family names verbatim,
+        // and an unquoted multi-word family is fragile — a previous
+        // face here was `Jersey 15`, which is invalid unquoted because
+        // `15` cannot begin an identifier, and the whole declaration
+        // was silently dropped.
+        // Weight and tracking are applied in index.css, not here:
+        // Tailwind's fontFamily options emit only font-feature-settings
+        // and font-variation-settings, so a `fontWeight` passed here is
+        // silently dropped.
+        display: ['"Arimo"', '"Helvetica Neue"', "Arial", "sans-serif"],
         // Prose and anything long enough to read as a sentence.
         serif: ['"Playfair Display"', '"Iowan Old Style"', "Palatino", "Georgia", "serif"],
         // Small interface chrome: labels, buttons, figures. Neither of

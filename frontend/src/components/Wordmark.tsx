@@ -1,4 +1,7 @@
 interface WordmarkProps {
+  /** True when the mark sits on the app's dark chrome rather than on a
+   * page surface that follows the colour scheme. */
+  onDark?: boolean
   /** Rendered size of the emblem badge, in px. */
   badge: number
   /** Tailwind text-size class for the "CareerLens" type. */
@@ -28,6 +31,7 @@ export default function Wordmark({
   stacked = false,
   tagline = false,
   className = "",
+  onDark = false,
 }: WordmarkProps) {
   return (
     <div
@@ -46,7 +50,18 @@ export default function Wordmark({
       />
       <div className={stacked ? "text-center" : ""}>
         <div className={`font-display leading-none ${type}`}>
-          Career<span className="text-brass">Lens</span>
+          Career
+          {/* Which accent depends on what is behind it, and this mark
+            * appears on two very different surfaces. On the app's deep
+            * teal chrome the accent must stay at full strength, because
+            * `--brass` darkens for light backgrounds and would render
+            * dark on dark. On the auth page it sits on `--stone`, which
+            * is near-white in the light scheme, where that same full
+            * strength orange measures about 2:1 and is unreadable.
+            * Hence the prop rather than one fixed colour. */}
+          <span className={onDark ? "text-ink-accent" : "text-brass"}>
+            Lens
+          </span>
         </div>
         {tagline && (
           <div className="mt-2 text-[0.5rem] font-semibold tracking-[0.3em] text-text-dim">

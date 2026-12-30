@@ -8,6 +8,8 @@ export default {
         "ink-line": "var(--ink-line)",
         "ink-text": "var(--ink-text)",
         "ink-text-dim": "var(--ink-text-dim)",
+        "ink-accent": "rgb(var(--ink-accent-rgb) / <alpha-value>)",
+        "ink-accent-ink": "var(--ink-accent-ink)",
 
         stone: "var(--stone)",
         "stone-raised": "var(--stone-raised)",

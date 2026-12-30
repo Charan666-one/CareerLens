@@ -1,60 +1,59 @@
 /* CareerLens palette.
  *
- * Four colours, used in the proportion the source swatch gave them:
+ *   #157A7A  teal        41%
+ *   #0B4352  deep teal   26%
+ *   #0F1C38  navy        18%
+ *   #FA932C  orange      15%
  *
- *   #157A7A  teal        41%   the dominant chromatic mass
- *   #0B4352  deep teal   26%   raised surfaces and panels
- *   #0F1C38  navy        18%   structure — the canvas and the chrome
- *   #FA932C  orange      15%   the accent, spent sparingly
+ * The first attempt put navy on the canvas and left teal as hairlines
+ * and glows. That is the ratio on paper and nowhere on screen — the
+ * largest colour in the swatch was the one you could not see. Teal
+ * earns its 41% here by taking area: the hero band on every page, the
+ * filled controls, the active rail, the accent edge on every card.
  *
- * The ratio is honoured by role rather than by pixel count, because the
- * measurements decide what each colour can actually do. Teal reaches
- * only 3.29:1 against the navy canvas — fine for a fill, a rule or a
- * large number, not for body text. So teal carries the weight as
- * surface and ornament, which is where 41% belongs in an interface,
- * and orange at 7.46:1 does the work that needs to be read.
+ * What each colour can carry is measured, not guessed:
  *
- * Light is derived from the same four hues rather than invented: the
- * teal and the orange are darkened until they clear 4.5:1 on a
- * teal-tinted white, so the identity survives the switch.
+ *   on teal #157A7A    white 5.13:1 ok · orange 2.26:1 fails
+ *   on deep teal       warm white 8.94:1 · orange 4.78:1 · both ok
+ *   on navy canvas     orange 7.46:1 · teal 3.29:1 large only
  *
- * Token names are unchanged from the previous palette on purpose. Every
- * page picks the new colours up without being touched, which is both
- * less churn and less risk than renaming across forty files.
+ * So the chrome is deep teal, where orange can mark the active link;
+ * the hero bands are full teal, where only white is set; and orange
+ * stays scarce against navy, where it is at its strongest.
  */
 
 :root {
-  /* --- chrome: the dark bar at the top, in both schemes --- */
-  --ink: #0a1a2f;
-  /* Channel form too, so `bg-ink/80` is a real colour. Without it the
-   * opacity modifier produces an invalid value and the element renders
-   * transparent — which looked fine on the dark canvas and left the
-   * light scheme with white nav text on a white bar. */
-  --ink-rgb: 10 26 47;
-  --ink-raised: #0b4352;
-  --ink-line: #1b4a55;
-  --ink-text: #ede9e0;
-  --ink-text-dim: #93afb0;
+  /* --- chrome: deep teal, in both schemes --- */
+  --ink: #0b4352;
+  --ink-rgb: 11 67 82;
+  --ink-raised: #0e5263;
+  --ink-line: #1b5c6d;
+  --ink-text: #ecf4f3;
+  --ink-text-dim: #9fc3c4;
+  /* The chrome and the hero are dark surfaces in BOTH schemes, so they
+   * cannot use `--brass`: that darkens to #9C5407 for light backgrounds
+   * and lands at 1.9:1 here, dark on dark. This stays at full strength
+   * — 4.78:1 on the deep teal — whatever the OS is set to. */
+  --ink-accent: #fa932c;
+  --ink-accent-rgb: 250 147 44;
+  --ink-accent-ink: #0f1c38;
 
-  /* --- the palette, raw, for fills and ornament --- */
+  /* --- the palette, raw --- */
   --teal: #157a7a;
-  --teal-deep: #0b4352;
-  --navy: #0f1c38;
-  --orange: #fa932c;
   --teal-rgb: 21 122 122;
+  --teal-deep: #0b4352;
   --teal-deep-rgb: 11 67 82;
+  --navy: #0f1c38;
   --navy-rgb: 15 28 56;
+  --orange: #fa932c;
 
-  /* --- light scheme: same hues, darkened until they are readable --- */
-  --stone: #eef3f2;
+  /* --- light scheme --- */
+  --stone: #eef4f3;
   --stone-raised: #ffffff;
-  --stone-line: #d4e0de;
+  --stone-line: #cfe0de;
   --text: #0f1c38;
   --text-dim: #4a5a6b;
 
-  /* Orange is the accent everywhere. On light it has to be taken down
-   * to clear 4.5:1 — #FA932C sits at 2.02:1 on this canvas, which is
-   * decoration, not text. */
   --brass: #9c5407;
   --brass-rgb: 156 84 7;
   --brass-strong: #7d4205;
@@ -62,9 +61,6 @@
   --good: #0e5f5e;
   --good-rgb: 14 95 94;
 
-  /* No red in the source palette. This one is pulled toward its orange
-   * so a warning reads as part of the same family rather than an
-   * import from somewhere else. */
   --warn: #b2452c;
   --warn-rgb: 178 69 44;
 
@@ -78,19 +74,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    /* Navy is the canvas — the structural 18%. Cards sit a step toward
+     * teal so a surface reads as a surface rather than a border. */
     --stone: #0f1c38;
-    --stone-raised: #13273f;
-    --stone-line: #1e3a4a;
-    --text: #ede9e0;
-    --text-dim: #9fb3b2;
+    --stone-raised: #11293f;
+    --stone-line: #1d4152;
+    --text: #ecf4f3;
+    --text-dim: #9fb6bd;
 
-    /* Full strength here: 7.46:1 on the navy canvas. */
     --brass: #fa932c;
     --brass-rgb: 250 147 44;
     --brass-strong: #ffb05c;
 
-    /* Lifted off the source teal, which is only 3.29:1 on this canvas
-     * and would fail as text. */
     --good: #2fa39c;
     --good-rgb: 47 163 156;
 

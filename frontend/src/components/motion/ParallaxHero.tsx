@@ -1,17 +1,22 @@
 import { useEffect, useRef, type ReactNode } from "react"
 
 /**
- * A page header whose background layers drift slower than the content.
+ * The page header, and the single largest piece of teal in the product.
  *
- * Three layers at different rates — a teal wash, a grid, and a glow —
- * over the navy canvas, which is the palette's own ordering: teal as
- * the dominant mass, navy as structure, orange only in the rule beneath
- * the title.
+ * It is a solid teal band rather than a navy one with a teal glow. That
+ * is the whole correction: the palette gives teal the largest share,
+ * and a wash at eight percent opacity over near-black is not that
+ * share, it is a rumour of it. Here teal is the surface and everything
+ * else sits on top of it.
  *
- * The transform is written straight to the node inside a rAF, same
- * reasoning as the progress bar. It stops entirely once the header has
- * scrolled past, because moving layers nobody can see still costs
- * compositing on every frame.
+ * Only white is set on this band. Measured, orange reaches 2.26:1
+ * against #157A7A and fails outright, so the accent appears as the rule
+ * under the title and as a solid chip behind the eyebrow — a shape, not
+ * a colour of text.
+ *
+ * Layers drift at different rates on scroll, written straight to the
+ * node inside a rAF: a scroll handler that calls setState re-renders
+ * the tree every frame.
  */
 export default function ParallaxHero({
   eyebrow,
@@ -29,14 +34,11 @@ export default function ParallaxHero({
     if (!el) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
 
-    const layers = Array.from(
-      el.querySelectorAll<HTMLElement>("[data-depth]"),
-    )
+    const layers = Array.from(el.querySelectorAll<HTMLElement>("[data-depth]"))
     let frame = 0
     const paint = () => {
       frame = 0
       const top = el.getBoundingClientRect().top
-      // Past the header: nothing to move.
       if (top < -el.offsetHeight) return
       for (const layer of layers) {
         const depth = Number(layer.dataset.depth ?? 0)
@@ -46,7 +48,6 @@ export default function ParallaxHero({
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(paint)
     }
-
     paint()
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => {
@@ -58,46 +59,54 @@ export default function ParallaxHero({
   return (
     <div
       ref={host}
-      className="relative isolate overflow-hidden border-b border-ink-line bg-ink"
+      className="relative isolate overflow-hidden bg-teal"
     >
-      {/* Teal wash — the dominant colour, carrying the most area. */}
+      {/* Depth within the teal itself, so a large flat area still has
+          somewhere for the eye to go. */}
       <div
-        data-depth="0.22"
+        data-depth="0.18"
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-20 -top-28 h-[160%]
-                   bg-[radial-gradient(70%_55%_at_18%_0%,rgb(var(--teal-rgb)/0.42),transparent_68%)]"
+        className="pointer-events-none absolute -inset-x-16 -top-24 h-[150%]
+                   bg-[radial-gradient(60%_60%_at_15%_0%,rgb(var(--teal-deep-rgb)/0.55),transparent_70%)]"
       />
-      {/* Grid, drifting faster, to give the wash something to move against. */}
       <div
-        data-depth="0.4"
+        data-depth="0.36"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.17]
-                   [background-image:linear-gradient(rgb(var(--teal-rgb)/.5)_1px,transparent_1px),linear-gradient(90deg,rgb(var(--teal-rgb)/.5)_1px,transparent_1px)]
-                   [background-size:52px_52px]"
+        className="pointer-events-none absolute inset-0 opacity-[0.13]
+                   [background-image:linear-gradient(rgba(255,255,255,.65)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.65)_1px,transparent_1px)]
+                   [background-size:56px_56px]"
       />
-      {/* A single warm point, the accent, far right so it never sits
-          behind the text. */}
       <div
-        data-depth="0.1"
+        data-depth="0.08"
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 top-0 h-[120%] w-[48%]
-                   bg-[radial-gradient(50%_50%_at_60%_30%,rgb(var(--brass-rgb)/0.3),transparent_70%)]"
+        className="pointer-events-none absolute -right-28 -top-10 h-[130%] w-[52%]
+                   bg-[radial-gradient(50%_50%_at_60%_35%,rgb(var(--navy-rgb)/0.5),transparent_72%)]"
       />
 
-      <div className="relative mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:pb-16 sm:pt-20">
+      <div className="relative mx-auto w-full max-w-6xl px-5 pb-11 pt-12 sm:px-8 sm:pb-14 sm:pt-16">
         {eyebrow && (
-          <p className="mb-3 font-body text-[0.7rem] font-medium uppercase tracking-[0.22em] text-brass">
+          // The accent as a solid chip. Orange *text* on teal measures
+          // 2.26:1; navy on orange is 7.46:1, so the colour arrives as
+          // a shape instead.
+          <span
+            className="mb-4 inline-block rounded-full bg-ink-accent px-3 py-1
+                       font-body text-[0.68rem] font-semibold uppercase
+                       tracking-[0.18em] text-ink-accent-ink"
+          >
             {eyebrow}
-          </p>
+          </span>
         )}
-        <h1 className="h-page text-ink-text">{title}</h1>
-        <div className="rule-accent mt-5 h-px w-28" />
+        <h1 className="h-page text-white">{title}</h1>
         {children && (
-          <div className="prose-serif mt-5 max-w-2xl text-ink-text-dim">
+          <div className="prose-serif mt-4 max-w-2xl text-white/85">
             {children}
           </div>
         )}
       </div>
+
+      {/* A hard orange edge closing the band: the accent at its scarcest
+          and most deliberate. */}
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] bg-ink-accent" />
     </div>
   )
 }

@@ -27,7 +27,10 @@ export default function ProfileSection() {
 
   return (
     <div className="mb-9">
-      <FileDropzone label="Upload your resume" onFile={runProfile} disabled={profile.status === "loading"} />
+      <FileDropzone
+        label="Upload your resume"
+        hint="Nothing is stored beyond the text we extract, and you can run the whole pipeline again from a new file at any time."
+        onFile={runProfile} disabled={profile.status === "loading"} />
       {profile.status === "loading" && <p className="text-sm text-text-dim mt-2">Analyzing your resume…</p>}
       {profile.status === "error" && profile.error && (
         <p className="text-warn text-sm mt-2">{profile.error.message}</p>

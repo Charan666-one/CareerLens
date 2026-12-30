@@ -22,6 +22,7 @@ export default function ResumeScoreCard() {
       {!resumeScore.data && (
         <FileDropzone
           label="Upload a resume to score"
+        hint="This one stands alone — it reads how the document itself is written, and needs none of the other stages."
           onFile={runResumeScore}
           disabled={resumeScore.status === "loading"}
         />

@@ -2,6 +2,7 @@ import { Link, Outlet, useLocation } from "react-router-dom"
 import StageTracker from "@/components/pipeline/StageTracker"
 import Wordmark from "@/components/Wordmark"
 import ScrollProgress from "@/components/motion/ScrollProgress"
+import ThemeToggle from "@/components/ThemeToggle"
 import SiteFooter from "@/components/SiteFooter"
 import { useBootstrapAuth } from "@/hooks/useBootstrapAuth"
 import { useAuthStore } from "@/store/auth"
@@ -71,6 +72,7 @@ export default function AppLayout() {
             >
               {who}
             </span>
+            <ThemeToggle />
             <div
               className="flex h-[28px] w-[28px] shrink-0 items-center justify-center
                          rounded-full bg-ink-active font-body text-[0.76rem]

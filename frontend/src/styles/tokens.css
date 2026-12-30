@@ -92,52 +92,50 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* The swatch inverted rather than abandoned: brown becomes the
-     * surface and cream the ink, which is the same four colours doing
-     * each other's jobs. */
-    --stone: #3d1102;
-    --stone-raised: #4e1704;
-    --stone-line: #7a3a14;
-    --text: #fff4d2;
-    --text-dim: #e3bf86;
+:root[data-theme="dark"] {
+  /* The swatch inverted rather than abandoned: brown becomes the
+   * surface and cream the ink, which is the same four colours doing
+   * each other's jobs. */
+  --stone: #3d1102;
+  --stone-raised: #4e1704;
+  --stone-line: #7a3a14;
+  --text: #fff4d2;
+  --text-dim: #e3bf86;
 
-    --ink: #2e0d02;
-    --ink-rgb: 46 13 2;
-    --ink-raised: #3d1102;
-    --ink-line: #6b2608;
-    --ink-text: #fff4d2;
-    --ink-text-dim: #e3bf86;
-    --ink-active: #ee7022;
-    --ink-active-text: #2e0d02;
+  --ink: #2e0d02;
+  --ink-rgb: 46 13 2;
+  --ink-raised: #3d1102;
+  --ink-line: #6b2608;
+  --ink-text: #fff4d2;
+  --ink-text-dim: #e3bf86;
+  --ink-active: #ee7022;
+  --ink-active-text: #2e0d02;
 
-    --band: #6b2608;
-    --band-rgb: 107 38 8;
-    --band-line: #8a3a12;
-    --band-text: #fff4d2;
-    --band-text-dim: #e9c891;
-    --band-accent: #ffc15c;
-    --band-accent-rgb: 255 193 92;
-    --band-accent-ink: #2e0d02;
+  --band: #6b2608;
+  --band-rgb: 107 38 8;
+  --band-line: #8a3a12;
+  --band-text: #fff4d2;
+  --band-text-dim: #e9c891;
+  --band-accent: #ffc15c;
+  --band-accent-rgb: 255 193 92;
+  --band-accent-ink: #2e0d02;
 
-    /* The orange CTA strip sits directly above this, so the footer
-     * cannot also be orange — they merged into one slab. The darkest
-     * brown keeps the two bands distinct, cream on it at 14.7:1. */
-    --footer: #2e0d02;
-    --footer-rgb: 46 13 2;
-    --footer-text: #fff4d2;
+  /* The orange CTA strip sits directly above this, so the footer
+   * cannot also be orange — they merged into one slab. The darkest
+   * brown keeps the two bands distinct, cream on it at 14.7:1. */
+  --footer: #2e0d02;
+  --footer-rgb: 46 13 2;
+  --footer-text: #fff4d2;
 
-    --brass: #ff9a4d;
-    --brass-rgb: 255 154 77;
-    --brass-strong: #ffc15c;
+  --brass: #ff9a4d;
+  --brass-rgb: 255 154 77;
+  --brass-strong: #ffc15c;
 
-    --good: #5fc39a;
-    --good-rgb: 95 195 154;
+  --good: #5fc39a;
+  --good-rgb: 95 195 154;
 
-    --warn: #ff8a70;
-    --warn-rgb: 255 138 112;
+  --warn: #ff8a70;
+  --warn-rgb: 255 138 112;
 
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }

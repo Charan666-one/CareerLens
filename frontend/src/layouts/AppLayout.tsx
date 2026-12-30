@@ -61,7 +61,7 @@ export default function AppLayout() {
         <div className="mx-auto flex h-[58px] max-w-[1180px] items-center
                         justify-between gap-4 px-5 sm:px-8">
           <Link to="/" aria-label="CareerLens home" className="shrink-0">
-            <Wordmark badge={28} type="text-[1.2rem]" />
+            <Wordmark badge={28} type="text-[1.2rem]" onDark />
           </Link>
 
           <div className="flex shrink-0 items-center gap-2.5 text-[0.82rem]">

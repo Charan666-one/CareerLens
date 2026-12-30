@@ -29,7 +29,13 @@
    * heading font does not: a little tracking, because the glyphs are
    * built on a tight grid and set solid they read as a block; and a
    * floor on size, because below about 18px the pixels stop resolving
-   * into letters. Every heading utility below respects both. */
+   * into letters.
+   *
+   * The floor applies to the `font-display` utility too, not only to
+   * these classes. Seven existing call sites sat between 15.7px and
+   * 16.8px — skill names, role names, job titles — and were raised to
+   * 1.125rem rather than left under a rule this file states. Anything
+   * smaller than that belongs in `font-body`. */
   .h-hero,
   .h-page,
   .h-section,

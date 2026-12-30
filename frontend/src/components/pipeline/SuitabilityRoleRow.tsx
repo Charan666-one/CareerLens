@@ -10,7 +10,7 @@ export default function SuitabilityRoleRow({ role, weights }: SuitabilityRoleRow
   return (
     <div className="bg-stone-raised px-[18px] py-3.5 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-4">
-        <span className="font-display text-[0.98rem]">{role.role_title}</span>
+        <span className="font-display text-[1.125rem]">{role.role_title}</span>
         <span className="font-mono text-[0.86rem] text-brass-strong">{role.final_score.toFixed(4)}</span>
       </div>
       <SegmentedBar

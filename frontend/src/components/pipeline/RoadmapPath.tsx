@@ -212,7 +212,7 @@ function Level({
                   </span>
                 )}
               </div>
-              <div className="font-display text-base mt-0.5">{skill.name}</div>
+              <div className="font-display text-[1.125rem] mt-0.5">{skill.name}</div>
             </div>
             <span className="font-mono text-[0.76rem] text-text-dim whitespace-nowrap">
               {skill.avg_learn_weeks} wks

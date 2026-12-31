@@ -35,6 +35,9 @@ class CorruptFileError(ResumeParseError):
 
 
 def _extract_pdf_text(file_bytes: bytes) -> str:
+    # Deferred for the same reason as scikit-learn in
+    # app/services/nlp/text_similarity.py, and warmed by the same
+    # boot-time preload, so an upload does not pay for the import.
     import fitz  # PyMuPDF
 
     try:

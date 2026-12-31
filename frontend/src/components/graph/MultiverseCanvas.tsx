@@ -1,7 +1,49 @@
 import cytoscape from "cytoscape"
+import fcose from "cytoscape-fcose"
 import { useEffect, useRef } from "react"
 import { edgeWidth, multiverseStyle } from "@/components/graph/multiverseStyle"
 import type { GraphExpansion, GraphNode } from "@/services/graph"
+
+// fcose, not cytoscape's built-in cose, for one reason that decides
+// whether this map is readable: `nodeDimensionsIncludeLabels`. cose
+// spaces the 16px dots and knows nothing about the ~100px label chips
+// hanging off them, so it packs neighbours close enough that their names
+// are drawn on top of each other. fcose lays out the node *and its
+// label* as one box, which is the only way overlapping role names stop
+// happening by construction rather than by luck.
+//
+// Registered once at module scope: cytoscape.use() throws if the same
+// extension is registered twice, and this module is imported once.
+cytoscape.use(fcose)
+
+/**
+ * Shared layout settings.
+ *
+ * `nodeDimensionsIncludeLabels` is the point of the exercise; the rest
+ * is spacing chosen so a seed of ~20 nodes fills the canvas instead of
+ * huddling in the middle with empty margins all round.
+ */
+const LAYOUT_BASE = {
+  name: "fcose",
+  quality: "proof",
+  nodeDimensionsIncludeLabels: true,
+  uniformNodeDimensions: false,
+  randomize: false,
+  animate: true,
+  animationDuration: 520,
+  animationEasing: "ease-out",
+  fit: false,
+  padding: 60,
+  // Keeps dense competency clusters from collapsing into a blob. fcose
+  // reserves the label box, but only up to the separation it is given;
+  // at 130 a long two-line name still clipped its neighbour about one
+  // run in three, which a reader sees as a bug rather than as tight
+  // spacing.
+  nodeSeparation: 165,
+  gravity: 0.18,
+  gravityRange: 3.0,
+  numIter: 2500,
+} as const
 
 export interface CanvasHandle {
   /** Merge an expansion into the canvas, keeping existing positions. */
@@ -43,6 +85,14 @@ export default function MultiverseCanvas({
       wheelSensitivity: 0.25,
     })
     cyRef.current = cy
+
+    // Dev only, and stripped from the production bundle by Vite's
+    // constant folding. Exposes the live instance so an automated check
+    // can ask cytoscape itself whether any two label boxes overlap,
+    // rather than a human squinting at a screenshot.
+    if (import.meta.env.DEV) {
+      ;(window as unknown as { __cy?: cytoscape.Core }).__cy = cy
+    }
 
     cy.on("tap", "node", (evt) => {
       const d = evt.target.data()
@@ -167,7 +217,7 @@ export default function MultiverseCanvas({
               : n.data("kind") === "competency" ? 2
               : 1,
             levelWidth: () => 1,
-            minNodeSpacing: 46,
+            minNodeSpacing: 90,
             padding: 48,
             animate: false,
             fit: true,
@@ -175,10 +225,14 @@ export default function MultiverseCanvas({
           // Then relax it so edges, not just ring membership, shape the
           // picture — but keep the rings as the starting point.
           const seedLayout = cy.layout({
-            name: "cose", animate: true, animationDuration: 500,
-            randomize: false, fit: false, padding: 60,
-            nodeRepulsion: () => 32000, idealEdgeLength: () => 175,
-            nodeOverlap: 40, gravity: 0.22,
+            ...LAYOUT_BASE,
+            // Longer for the relations that carry the story (you → your
+            // competencies → the roles that want them) than for the rest,
+            // so the three bands stay visually distinct instead of
+            // settling into one even cloud.
+            idealEdgeLength: (e: cytoscape.EdgeSingular) =>
+              e.data("rel") === "HAS_COMPETENCY" ? 150 : 210,
+            edgeElasticity: () => 0.4,
           } as unknown as cytoscape.LayoutOptions)
           // Fit after the layout settles, not during it. cose's own
           // `fit` measures mid-animation, which on the seed left nodes
@@ -214,18 +268,28 @@ export default function MultiverseCanvas({
         const step = (2 * Math.PI) / Math.max(ring.length, 1)
         ring.forEach((n, i) => {
           n.position({
-            x: origin.x + Math.cos(i * step) * 165,
-            y: origin.y + Math.sin(i * step) * 165,
+            x: origin.x + Math.cos(i * step) * 190,
+            y: origin.y + Math.sin(i * step) * 190,
           })
         })
-        // Settle only the new nodes; locking the rest keeps the existing
-        // map still while the new arrivals find room.
+        // Settle only the new nodes. fcose is told the exact position of
+        // every node already on screen, rather than relying on lock()
+        // alone: a locked node still participates in cose's force model,
+        // whereas a fixed-node constraint is honoured outright, so the
+        // map a reader is looking at genuinely does not move under them.
         const settled = cy.nodes().difference(ring)
+        const fixed = settled.map((n: cytoscape.NodeSingular) => ({
+          nodeId: n.id(),
+          position: { ...n.position() },
+        }))
         settled.lock()
         cy.layout({
-          name: "cose", animate: true, animationDuration: 420,
-          randomize: false, fit: false, nodeRepulsion: () => 14000,
-          idealEdgeLength: () => 120, nodeOverlap: 20,
+          ...LAYOUT_BASE,
+          animationDuration: 420,
+          quality: "default",
+          numIter: 1200,
+          idealEdgeLength: () => 150,
+          fixedNodeConstraint: fixed,
         } as unknown as cytoscape.LayoutOptions).run()
         settled.unlock()
 

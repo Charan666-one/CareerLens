@@ -22,11 +22,17 @@ def similarity_scores(query_text: str, corpus_texts: list[str]) -> list[float]:
         return []
 
     # scikit-learn is imported here rather than at module scope because it
-    # costs ~0.8 s to load and the import chain reaches this module from
-    # app.main. On a host that sleeps when idle, that time is paid on the
-    # wake-up request - by a user who is waiting - even when they are only
-    # signing in. Deferring it moves the cost onto the first request that
-    # actually scores a resume, which is already doing real work.
+    # costs ~1 s to load and the import chain reaches this module from
+    # app.main. On a host that sleeps when idle, that time would be paid
+    # on the wake-up request - by a user who is waiting - even when they
+    # are only signing in.
+    #
+    # Deferring it alone only moved the cost onto the first request that
+    # scores a resume, which is the one a user watches a progress
+    # indicator through. app.main._preload_analysis_libraries() now warms
+    # this import on a background thread at boot, so in a running server
+    # these two lines are a sys.modules lookup. They stay as imports so
+    # the module is still correct on its own, preload or no preload.
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.metrics.pairwise import cosine_similarity
 

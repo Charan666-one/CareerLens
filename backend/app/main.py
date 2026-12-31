@@ -63,6 +63,66 @@ def _log_effective_cors() -> None:
         )
 
 
+#: Set once the preload thread has been started, so that repeated
+#: lifespan runs (every TestClient fixture starts one) never stack up
+#: threads. The imports themselves are cached by Python after the first
+#: time, so a second pass would be free anyway - this only keeps the
+#: thread count honest.
+_preload_started = False
+_preload_lock = threading.Lock()
+
+
+def _preload_analysis_libraries() -> None:
+    """Pay the heavy import cost where nobody is watching a spinner.
+
+    scikit-learn (~1 s) and PyMuPDF (~0.8 s) are imported lazily, inside
+    the functions that need them, so that signing in never pays for
+    them. That cost did not disappear, though - it moved onto the first
+    upload, which is the one request a user watches a progress indicator
+    through, and on a small instance with a cold page cache it measured
+    far worse there than it does on a warm developer machine.
+
+    Importing them on a background thread just after boot pays it in
+    neither place: the server is already accepting requests by then, and
+    a user who has just signed in needs a few seconds to pick a file. By
+    the time an upload arrives the modules are in sys.modules, so the
+    lazy imports at the call sites return immediately.
+
+    Deliberately imports exactly what those call sites import, so the
+    module cache this warms is the one they read.
+    """
+    started = time.monotonic()
+    try:
+        from sklearn.feature_extraction.text import TfidfVectorizer  # noqa: F401
+        from sklearn.metrics.pairwise import cosine_similarity  # noqa: F401
+        import fitz  # noqa: F401  (PyMuPDF, for PDF resumes)
+        from docx import Document  # noqa: F401  (python-docx, for .docx resumes)
+    except Exception:
+        # A failed preload must never stop the server from serving: the
+        # call sites still import these themselves, and will raise there
+        # if the dependency is genuinely missing.
+        logger.warning("analysis library preload failed", exc_info=True)
+        return
+    logger.info(
+        "analysis libraries preloaded in %.2fs (scikit-learn, PyMuPDF, python-docx)",
+        time.monotonic() - started,
+    )
+
+
+def _start_preload_once() -> None:
+    """Start the preload thread at most once per process."""
+    global _preload_started
+    with _preload_lock:
+        if _preload_started:
+            return
+        _preload_started = True
+    threading.Thread(
+        target=_preload_analysis_libraries,
+        name="analysis-preload",
+        daemon=True,
+    ).start()
+
+
 def _maintain_opportunities_forever() -> None:
     """Keep the opportunity table true, off the request path.
 
@@ -101,6 +161,7 @@ def _maintain_opportunities_forever() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _log_effective_cors()
+    _start_preload_once()
     if settings.INGEST_ON_BOOT:
         threading.Thread(
             target=_maintain_opportunities_forever,

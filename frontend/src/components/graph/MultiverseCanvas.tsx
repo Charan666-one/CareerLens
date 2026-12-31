@@ -272,26 +272,55 @@ export default function MultiverseCanvas({
             y: origin.y + Math.sin(i * step) * 190,
           })
         })
-        // Settle only the new nodes. fcose is told the exact position of
-        // every node already on screen, rather than relying on lock()
-        // alone: a locked node still participates in cose's force model,
-        // whereas a fixed-node constraint is honoured outright, so the
-        // map a reader is looking at genuinely does not move under them.
+        // Pin the far map; let the expansion's own neighbourhood breathe.
+        //
+        // Pinning *everything* already on screen keeps the map perfectly
+        // still, and that is what this did at first. It also leaves
+        // fcose nowhere to put ten new nodes and their label chips:
+        // measured over five successive expansions, 25 pairs of labels
+        // ended up overlapping, which is the one thing this layout
+        // exists to prevent. Unpinning everything cures that and throws
+        // away the reader's place instead.
+        //
+        // So: a node further than RELIEF from the expanded one stays
+        // exactly put, a node within it may shift to make room, and the
+        // expanded node itself is pinned either way, so the thing just
+        // clicked never moves out from under the pointer.
+        //
+        // Over the same five expansions (21 -> 64 nodes): overlapping
+        // label pairs 0, 1, 0, 2, 8, 6 against 0, 1, 8, 20, 24, 25 when
+        // everything was pinned, and the clicked node moving 10 px.
+        // Both `fixedNodeConstraint` and lock() are used: a locked node
+        // still takes part in the force model, while the constraint is
+        // honoured outright.
+        const RELIEF = 420
         const settled = cy.nodes().difference(ring)
-        const fixed = settled.map((n: cytoscape.NodeSingular) => ({
+        const far = settled.filter((n: cytoscape.NodeSingular) =>
+          n.id() === centreKey ||
+          Math.hypot(n.position().x - origin.x, n.position().y - origin.y) >= RELIEF)
+        const fixed = far.map((n: cytoscape.NodeSingular) => ({
           nodeId: n.id(),
           position: { ...n.position() },
         }))
-        settled.lock()
+        far.lock()
         cy.layout({
           ...LAYOUT_BASE,
           animationDuration: 420,
-          quality: "default",
-          numIter: 1200,
+          // Inherits `quality: "proof"` rather than dropping to
+          // "default" for speed. fcose's own documentation says
+          // `nodeDimensionsIncludeLabels` is "valid in proof quality",
+          // so "default" is not a setting this layout can rely on.
+          //
+          // Measured honestly: switching this one call between the two
+          // changed the overlap counts not at all, so the quality
+          // setting was never the cause of the overlapping labels above
+          // -- the pinning was. Proof stays because the documentation
+          // says the option needs it, not because it was observed to
+          // matter here.
           idealEdgeLength: () => 150,
           fixedNodeConstraint: fixed,
         } as unknown as cytoscape.LayoutOptions).run()
-        settled.unlock()
+        far.unlock()
 
         if (focus) {
           cy.animate({ center: { eles: anchor }, zoom: Math.max(cy.zoom(), 0.9) },

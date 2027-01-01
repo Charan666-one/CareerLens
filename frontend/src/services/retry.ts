@@ -1,4 +1,21 @@
-import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from "axios"
+import axios, { type AxiosError, type AxiosRequestConfig, type AxiosInstance, type InternalAxiosRequestConfig } from "axios"
+
+/**
+ * Two private flags carried on a request's own config.
+ *
+ * Declared on axios's type rather than cast in at each call site, so
+ * the compiler checks them like any other option and nothing needs an
+ * `as`.
+ */
+declare module "axios" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  export interface AxiosRequestConfig {
+    /** Send exactly once; see noRetry(). */
+    __noRetry?: boolean
+    /** The shared wake probe, which must not wait on itself. */
+    __isWakeProbe?: boolean
+  }
+}
 
 /**
  * Retry transient API failures instead of showing the reader a dead end.
@@ -142,7 +159,6 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 type Tracked = InternalAxiosRequestConfig & {
   __attempt?: number
   __firstAt?: number
-  __noRetry?: boolean
 }
 
 /**
@@ -155,8 +171,8 @@ type Tracked = InternalAxiosRequestConfig & {
  * up to eight wake attempts in a few seconds between the probe and the
  * sign-in; this makes it at most one plus the sign-in's own.
  */
-export function noRetry<T extends object>(config?: T): T {
-  return { ...(config ?? ({} as T)), __noRetry: true }
+export function noRetry(config: AxiosRequestConfig = {}): AxiosRequestConfig {
+  return { ...config, __noRetry: true }
 }
 
 /** Attach the retry policy to an axios instance. */

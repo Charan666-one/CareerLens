@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://career-lens-api-21u5.onrender.com/api/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://career-lens-api-21u5.onrender.com/health"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

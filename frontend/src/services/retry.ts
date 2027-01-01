@@ -34,7 +34,7 @@ const MAX_DELAY_MS = 8000
  */
 const MAX_TOTAL_MS = 120_000
 
-/** Statuses that mean "the server did not handle this", not "no". */
+/** Statuses worth another attempt, as opposed to an actual answer. */
 const RETRYABLE_STATUS = new Set([429, 502, 503, 504])
 
 /**
@@ -95,10 +95,19 @@ function backoffMs(attempt: number): number {
 }
 
 function isRetryable(err: AxiosError): boolean {
-  if (err.response) return RETRYABLE_STATUS.has(err.response.status)
-
-  // No response: the browser never saw a readable answer.
   if (err.code === "ERR_CANCELED") return false
+
+  const worthRetrying = err.response
+    ? RETRYABLE_STATUS.has(err.response.status)
+    : true // no readable answer at all
+  if (!worthRetrying) return false
+
+  // Reading a status does NOT establish that the request went
+  // unhandled. A 502/503/504 is typically produced by something in
+  // front of the application, which cannot say whether the application
+  // already did the work before the answer was lost on the way back.
+  // So the repeatability rule applies to every failure, readable or
+  // not, and only the method and path decide.
   const method = (err.config?.method ?? "get").toLowerCase()
   if (method === "get" || method === "head") return true
   const url = err.config?.url ?? ""
@@ -111,6 +120,16 @@ type Tracked = InternalAxiosRequestConfig & { __attempt?: number; __firstAt?: nu
 
 /** Attach the retry policy to an axios instance. */
 export function installRetry(instance: AxiosInstance): void {
+  // Stamp the clock as the request goes out, not when it first fails.
+  // Started on failure, the deadline excludes the attempt that just
+  // consumed the full 90s request timeout, so a stalled server could
+  // run three attempts -- about 270s -- before a 120s budget noticed.
+  instance.interceptors.request.use((config) => {
+    const tracked = config as Tracked
+    if (tracked.__firstAt === undefined) tracked.__firstAt = Date.now()
+    return tracked
+  })
+
   instance.interceptors.response.use(
     (response) => {
       announce(null)
@@ -124,7 +143,7 @@ export function installRetry(instance: AxiosInstance): void {
 
       const config = error.config as Tracked
       const attempt = config.__attempt ?? 1
-      const firstAt = config.__firstAt ?? Date.now()
+      const firstAt = config.__firstAt ?? Date.now()  // set above, on the way out
       const elapsed = Date.now() - firstAt
 
       if (attempt >= MAX_ATTEMPTS || elapsed >= MAX_TOTAL_MS || !isRetryable(error)) {

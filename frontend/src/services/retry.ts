@@ -38,6 +38,21 @@ const MAX_TOTAL_MS = 120_000
 const RETRYABLE_STATUS = new Set([429, 502, 503, 504])
 
 /**
+ * Backoff for 429, which needs to be far longer than for anything else.
+ *
+ * A 429 is a rate limiter saying "too many requests". Retrying it a
+ * second later is not waiting - it is another request inside the same
+ * window, which on a counting limiter keeps the window open. Observed
+ * on the deployed backend: a sleeping free instance answers
+ * `x-render-routing: hibernate-rate-limited` in about 70ms, and
+ * repeated attempts keep getting it.
+ *
+ * So a 429 waits in tens of seconds, not hundreds of milliseconds.
+ * Three attempts at these intervals still fit inside MAX_TOTAL_MS.
+ */
+const RATE_LIMIT_BACKOFF_MS = [8000, 25000, 55000]
+
+/**
  * Requests that may be repeated when the outcome is unknown.
  *
  * A failure with no response is ambiguous: the request may never have
@@ -86,7 +101,12 @@ function announce(notice: RetryNotice | null) {
   listeners.forEach((l) => l(notice))
 }
 
-function backoffMs(attempt: number): number {
+function backoffMs(attempt: number, status?: number): number {
+  if (status === 429) {
+    const i = Math.min(attempt - 1, RATE_LIMIT_BACKOFF_MS.length - 1)
+    const base = RATE_LIMIT_BACKOFF_MS[i]
+    return base / 2 + Math.random() * (base / 2)
+  }
   const ceiling = Math.min(BASE_DELAY_MS * 2 ** (attempt - 1), MAX_DELAY_MS)
   // Half fixed, half random: spaced out, but two tabs waking together do
   // not land on the edge in the same millisecond and get challenged as a
@@ -96,6 +116,9 @@ function backoffMs(attempt: number): number {
 
 function isRetryable(err: AxiosError): boolean {
   if (err.code === "ERR_CANCELED") return false
+  // An explicit opt-out, for a request whose whole point is to be one
+  // cheap attempt. See `noRetry` below.
+  if ((err.config as Tracked | undefined)?.__noRetry) return false
 
   const worthRetrying = err.response
     ? RETRYABLE_STATUS.has(err.response.status)
@@ -116,7 +139,25 @@ function isRetryable(err: AxiosError): boolean {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-type Tracked = InternalAxiosRequestConfig & { __attempt?: number; __firstAt?: number }
+type Tracked = InternalAxiosRequestConfig & {
+  __attempt?: number
+  __firstAt?: number
+  __noRetry?: boolean
+}
+
+/**
+ * Mark a request as send-once.
+ *
+ * For the backend wake probe. Retrying it is worse than useless: each
+ * attempt is another request against a limiter that is already
+ * refusing, and the probe is best-effort anyway -- whatever it does
+ * not achieve, the user's own request will. One page load was firing
+ * up to eight wake attempts in a few seconds between the probe and the
+ * sign-in; this makes it at most one plus the sign-in's own.
+ */
+export function noRetry<T extends object>(config?: T): T {
+  return { ...(config ?? ({} as T)), __noRetry: true }
+}
 
 /** Attach the retry policy to an axios instance. */
 export function installRetry(instance: AxiosInstance): void {
@@ -152,7 +193,7 @@ export function installRetry(instance: AxiosInstance): void {
       }
 
       const next = attempt + 1
-      const delay = backoffMs(attempt)
+      const delay = backoffMs(attempt, error.response?.status)
       announce({ attempt: next, max: MAX_ATTEMPTS, delayMs: Math.round(delay) })
       await sleep(delay)
 

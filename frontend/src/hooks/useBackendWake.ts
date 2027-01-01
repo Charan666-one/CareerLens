@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import api from "@/services/api"
-import { onRetry, type RetryNotice } from "@/services/retry"
+import { noRetry, onRetry, type RetryNotice } from "@/services/retry"
 
 /**
  * Start waking the backend as soon as an auth page is shown, and report
@@ -39,7 +39,10 @@ export function useBackendWake(): { waking: boolean; retry: RetryNotice | null }
     }, MENTION_AFTER_MS)
 
     api
-      .get("/health")
+      // Send-once: see noRetry(). A sleeping instance that is refusing
+      // wake requests must not be asked four more times by a probe the
+      // user did not ask for.
+      .get("/health", noRetry())
       .catch(() => undefined)
       .finally(() => {
         clearTimeout(slowTimer)

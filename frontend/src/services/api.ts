@@ -2,8 +2,34 @@ import axios from "axios"
 import { installRetry } from "@/services/retry"
 import { logoutAndReset } from "@/store/session"
 
+/**
+ * Where the API lives, from the browser's point of view.
+ *
+ * Empty by default in a deployed build, which makes every call
+ * same-origin and lets `vercel.json` forward /api and /health to the
+ * backend. That is not a tidiness preference; it is the fix for a
+ * failure users actually hit.
+ *
+ * Calling the backend's own host directly means the browser must do a
+ * cross-origin request, and the host sits behind an edge that
+ * periodically challenges clients. A challenge answers 429 with a page
+ * carrying no Access-Control-Allow-Origin header, so the browser
+ * discards it before any status is readable and the app can only say
+ * "could not reach the server" -- while the same host answers fine to
+ * anything the edge has not singled out. Routing through this origin
+ * removes the cross-origin step entirely: there is no preflight, and
+ * the edge sees Vercel rather than each visitor.
+ *
+ * VITE_API_BASE_URL still wins where it is set, so a local frontend can
+ * point anywhere, and a deployment can be pinned back to the direct
+ * host by setting it again.
+ */
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL ??
+  (import.meta.env.DEV ? "http://localhost:8000" : "")
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000",
+  baseURL: API_BASE,
   // Long enough for a free-tier instance to wake (~45 s observed) with
   // room to spare, short enough that a connection which will never
   // answer is given up on rather than left hanging until the browser's

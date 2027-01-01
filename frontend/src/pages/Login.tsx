@@ -2,6 +2,8 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import Button from "@/components/ui/Button"
+import ConnectionNotice from "@/components/ConnectionNotice"
+import { useBackendWake } from "@/hooks/useBackendWake"
 import { login } from "@/services/authApi"
 import { normalizeApiError } from "@/services/errors"
 import { useAuthStore } from "@/store/auth"
@@ -18,6 +20,9 @@ export default function Login() {
   const location = useLocation()
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Starts the backend waking while the form is being filled in, so the
+  // cold start is not paid by the sign-in request itself.
+  const { waking, retry } = useBackendWake()
 
   const onSubmit = async (values: LoginForm) => {
     setError(null)
@@ -59,6 +64,7 @@ export default function Login() {
         </label>
 
         {error && <p className="text-warn text-sm">{error}</p>}
+        {!error && <ConnectionNotice waking={waking} retry={retry} />}
 
         <Button type="submit" disabled={submitting} className="w-full mt-2">
           {submitting ? "Logging in…" : "Log in"}

@@ -1,7 +1,15 @@
 import axios from "axios"
+import { installRetry } from "@/services/retry"
 import { logoutAndReset } from "@/store/session"
 
-const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000" })
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000",
+  // Long enough for a free-tier instance to wake (~45 s observed) with
+  // room to spare, short enough that a connection which will never
+  // answer is given up on rather than left hanging until the browser's
+  // own multi-minute limit. The retry policy takes it from there.
+  timeout: 90_000,
+})
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token")
@@ -30,5 +38,13 @@ api.interceptors.response.use(
     return Promise.reject(error)
   }
 )
+
+// Retries run after the handler above, because axios runs response
+// interceptors in the order they were registered. That is harmless
+// here: 401 is not a retryable status, so the handler above only ever
+// acts on an answer that is final. Each retry re-enters the whole
+// chain, so the token is re-attached and a 401 arriving on a later
+// attempt still ends the session.
+installRetry(api)
 
 export default api

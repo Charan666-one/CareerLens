@@ -3,6 +3,8 @@ import { useForm } from "react-hook-form"
 import { Link, useNavigate } from "react-router-dom"
 import Button from "@/components/ui/Button"
 import { register as registerUser } from "@/services/authApi"
+import ConnectionNotice from "@/components/ConnectionNotice"
+import { useBackendWake } from "@/hooks/useBackendWake"
 import { normalizeApiError } from "@/services/errors"
 import { useAuthStore } from "@/store/auth"
 
@@ -18,6 +20,7 @@ export default function Register() {
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const { waking, retry } = useBackendWake()
 
   const onSubmit = async (values: RegisterForm) => {
     setError(null)
@@ -82,6 +85,7 @@ export default function Register() {
         </label>
 
         {error && <p className="text-warn text-sm">{error}</p>}
+        {!error && <ConnectionNotice waking={waking} retry={retry} />}
 
         <Button type="submit" disabled={submitting} className="w-full mt-2">
           {submitting ? "Creating account…" : "Register"}

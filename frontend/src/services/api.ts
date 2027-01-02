@@ -1,5 +1,6 @@
 import axios from "axios"
-import { installRetry } from "@/services/retry"
+import { installRetry, noRetry } from "@/services/retry"
+import { configureWake, ensureAwake } from "@/services/wake"
 import { logoutAndReset } from "@/store/session"
 
 /**
@@ -37,7 +38,19 @@ const api = axios.create({
   timeout: 90_000,
 })
 
-api.interceptors.request.use((config) => {
+// The one wake request the app will ever have outstanding. See
+// services/wake.ts for why exactly one matters.
+configureWake(() => api.get("/health", noRetry({ __isWakeProbe: true })))
+
+api.interceptors.request.use(async (config) => {
+  // Queue behind the shared wake rather than racing it. On a warm
+  // backend this resolves immediately and costs nothing; on a sleeping
+  // one it means a single request is held and answered instead of
+  // several being refused as a burst. The probe itself is exempt, or
+  // it would wait on itself forever.
+  if (!config.__isWakeProbe) {
+    await ensureAwake()
+  }
   const token = localStorage.getItem("token")
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-import api from "@/services/api"
 import { onRetry, type RetryNotice } from "@/services/retry"
+import { ensureAwake } from "@/services/wake"
 
 /**
  * Start waking the backend as soon as an auth page is shown, and report
@@ -38,13 +38,13 @@ export function useBackendWake(): { waking: boolean; retry: RetryNotice | null }
       if (alive) setWaking(true)
     }, MENTION_AFTER_MS)
 
-    api
-      .get("/health")
-      .catch(() => undefined)
-      .finally(() => {
-        clearTimeout(slowTimer)
-        if (alive) setWaking(false)
-      })
+    // The one shared wake. If another part of the app already started
+    // one, this joins it rather than sending a second -- which is the
+    // whole point: a sleeping instance must see exactly one request.
+    ensureAwake().finally(() => {
+      clearTimeout(slowTimer)
+      if (alive) setWaking(false)
+    })
 
     return () => {
       alive = false
